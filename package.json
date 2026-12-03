@@ -1,0 +1,16 @@
+{
+  "name": "chrono-musee-2046",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrono-Musée 2046 — La Mémoire Brisée | Nuit de l'Info 2026 (20e édition) + Défi Casse-site",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.1"
+  }
+}
