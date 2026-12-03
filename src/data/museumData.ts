@@ -1,18 +1,39 @@
-export type WingId = 'hall' | 'lepine' | 'collectifs' | 'futur';
+export type WingId = 'hall' | 'insolites' | 'collectifs' | 'futur' | 'ephemere';
 
-/**
- * How an exhibit is displayed in the museum:
- * - 'wall-ne': Framed painting/panel mounted on the North-East back wall (ty = wing.bounds.y1)
- * - 'wall-nw': Framed painting/panel mounted on the North-West back wall (tx = wing.bounds.x1)
- * - 'pedestal': Glass display case / presentoir standing in the middle of the room
- */
 export type DisplayKind = 'wall-ne' | 'wall-nw' | 'pedestal';
+
+export type ExhibitionType = 'permanente' | 'insolite' | 'ephemere';
+
+export type EphemeralSeasonId = 'lowtech' | 'labo';
+
+export type ArtifactKind =
+  | 'reparabilite'
+  | 'communs'
+  | 'droplet'
+  | 'cube'
+  | 'coffee'
+  | 'coral'
+  | 'forest'
+  | 'ship'
+  | 'sun'
+  | 'train'
+  | 'battery'
+  | 'dna'
+  | 'prosthetic'
+  | 'book'
+  | 'fridge'
+  | 'braille'
+  | 'bike'
+  | 'ink'
+  | 'algae'
+  | 'glass';
 
 export interface WingDef {
   id: WingId;
   name: string;
   era: string;
   shortName: string;
+  exhibitionLabel: string;
   accent: string;
   floorPrimary: string;
   floorSecondary: string;
@@ -29,54 +50,82 @@ export interface WingDef {
 
 export interface Exhibit {
   id: string;
+  inventoryNo: string;
   wing: WingId;
+  exhibitionType: ExhibitionType;
+  /** Present only for exhibits belonging to the switchable Ephemeral Pavilion */
+  ephemeralSeason?: EphemeralSeasonId;
   display: DisplayKind;
   x: number;
   y: number;
-  /** Where the player stands nicely to admire/interact with this exhibit */
   viewX: number;
   viewY: number;
   year: string;
   category: string;
+  materials: string;
   title: string;
   subtitle: string;
   story: string;
   origin: string;
   impact: string;
   quote: string;
+  /** Realistic museum guide commentary read by Linus Torvalds during guided tours */
+  guideNote: string;
   accent: string;
-  artifactKind:
-    | 'moon'
-    | 'globe'
-    | 'droplet'
-    | 'cube'
-    | 'leaf'
-    | 'forest'
-    | 'sun'
-    | 'train'
-    | 'dna'
-    | 'book';
+  artifactKind: ArtifactKind;
   initiallyRestored: boolean;
   difficulty: 1 | 2 | 3;
   corruptedTags: string[];
 }
 
+export interface GuidedTourDef {
+  id: string;
+  name: string;
+  duration: string;
+  description: string;
+  exhibitIds: string[];
+  requiredSeason?: EphemeralSeasonId;
+}
+
+export interface EphemeralSeasonDef {
+  id: EphemeralSeasonId;
+  title: string;
+  dates: string;
+  subtitle: string;
+}
+
 export interface PropDef {
-  kind: 'plant' | 'bench' | 'pillar' | 'desk' | 'ropePost';
+  kind: 'plant' | 'bench' | 'pillar' | 'desk' | 'ropePost' | 'signBoard';
   x: number;
   y: number;
-  axis?: 'x' | 'y';
+  label?: string;
 }
 
 export const MAP_WIDTH = 26;
-export const MAP_HEIGHT = 20;
+export const MAP_HEIGHT = 26;
+
+export const EPHEMERAL_SEASONS: EphemeralSeasonDef[] = [
+  {
+    id: 'lowtech',
+    title: 'Objets Réparés & Ingéniosité Low-Tech',
+    dates: 'Expo temporaire · Cycle Automne-Hiver 2046',
+    subtitle: 'Prototypes sobres, réparables à la main et libres de droits (2027–2035).',
+  },
+  {
+    id: 'labo',
+    title: 'Hasards Heureux de Laboratoire',
+    dates: 'Expo temporaire · Cycle Printemps-Été 2046',
+    subtitle: 'Trois découvertes scientifiques nées d’erreurs de manipulation (2027–2035).',
+  },
+];
 
 export const WINGS: WingDef[] = [
   {
     id: 'hall',
-    name: "Hall d'Honneur — 20e Édition",
-    era: '2006 – 2026',
-    shortName: 'Hall 2006',
+    name: "Hall d'Accueil — An Zéro 2026",
+    era: '2026 · Exposition Permanente',
+    shortName: 'Hall 2026',
+    exhibitionLabel: 'EXPOSITION PERMANENTE',
     accent: '#e8b04b',
     floorPrimary: '#a97b50',
     floorSecondary: '#986c44',
@@ -87,14 +136,15 @@ export const WINGS: WingDef[] = [
     wallLowerLeft: '#5c3b28',
     wallLowerRight: '#704932',
     wallTrim: '#d8a648',
-    bounds: { x1: 9, y1: 9, x2: 16, y2: 17 },
-    spawn: { x: 12.8, y: 15.6 },
+    bounds: { x1: 9, y1: 9, x2: 16, y2: 16 },
+    spawn: { x: 12.8, y: 14.8 },
   },
   {
-    id: 'lepine',
-    name: 'Galerie Lépine & Inventions',
-    era: 'Hasards Heureux',
-    shortName: 'Lépine',
+    id: 'insolites',
+    name: 'Galerie des Collections Insolites',
+    era: '2027 – 2033 · Concours Lépine & Sérendipité',
+    shortName: 'Insolites',
+    exhibitionLabel: 'COLLECTION INSOLITE',
     accent: '#e07a3d',
     floorPrimary: '#b58d67',
     floorSecondary: '#a47d59',
@@ -105,14 +155,15 @@ export const WINGS: WingDef[] = [
     wallLowerLeft: '#543c2c',
     wallLowerRight: '#684b37',
     wallTrim: '#c89242',
-    bounds: { x1: 1, y1: 9, x2: 7, y2: 17 },
+    bounds: { x1: 1, y1: 8, x2: 7, y2: 17 },
     spawn: { x: 6.2, y: 13.0 },
   },
   {
     id: 'collectifs',
-    name: 'Salon Planète & Collectifs',
-    era: '2026 – 2036',
+    name: 'Salon Transition & Collectifs',
+    era: '2028 – 2037 · Climat & Sobriété',
     shortName: 'Planète',
+    exhibitionLabel: 'EXPOSITION PERMANENTE',
     accent: '#4da870',
     floorPrimary: '#c6ba9c',
     floorSecondary: '#b6a98b',
@@ -123,14 +174,15 @@ export const WINGS: WingDef[] = [
     wallLowerLeft: '#465743',
     wallLowerRight: '#566b52',
     wallTrim: '#c9a354',
-    bounds: { x1: 18, y1: 9, x2: 24, y2: 17 },
+    bounds: { x1: 18, y1: 8, x2: 24, y2: 17 },
     spawn: { x: 18.8, y: 13.0 },
   },
   {
     id: 'futur',
-    name: 'Rotonde du Futur 2046',
-    era: '2036 – 2046',
-    shortName: 'Futur 2046',
+    name: 'Rotonde Sciences & Horizon 2046',
+    era: '2038 – 2046 · Exposition Permanente',
+    shortName: 'Horizon 2046',
+    exhibitionLabel: 'EXPOSITION PERMANENTE',
     accent: '#59b7e8',
     floorPrimary: '#c9d2de',
     floorSecondary: '#aebac9',
@@ -144,6 +196,25 @@ export const WINGS: WingDef[] = [
     bounds: { x1: 8, y1: 1, x2: 17, y2: 7 },
     spawn: { x: 12.8, y: 6.2 },
   },
+  {
+    id: 'ephemere',
+    name: 'Pavillon des Expositions Éphémères',
+    era: 'Exposition Temporaire · Rotation Live',
+    shortName: 'Expo Éphémère',
+    exhibitionLabel: 'EXPOSITION ÉPHÉMÈRE',
+    accent: '#c084fc',
+    floorPrimary: '#b8a8be',
+    floorSecondary: '#a796ad',
+    carpetColor: '#5b2e6e',
+    carpetTrim: '#e8b04b',
+    wallUpperLeft: '#3a2b4a',
+    wallUpperRight: '#4a385e',
+    wallLowerLeft: '#261b33',
+    wallLowerRight: '#322442',
+    wallTrim: '#d8a648',
+    bounds: { x1: 9, y1: 19, x2: 16, y2: 24 },
+    spawn: { x: 12.8, y: 20.2 },
+  },
 ];
 
 export const CORRIDORS: {
@@ -153,174 +224,277 @@ export const CORRIDORS: {
   y2: number;
   carpetColor: string;
 }[] = [
+  // Hall <-> Insolites (west)
   { x1: 7, y1: 12, x2: 9, y2: 14, carpetColor: '#8d2432' },
+  // Hall <-> Collectifs (east)
   { x1: 16, y1: 12, x2: 18, y2: 14, carpetColor: '#8d2432' },
+  // Hall <-> Futur (north)
   { x1: 11, y1: 7, x2: 14, y2: 9, carpetColor: '#294678' },
+  // Hall <-> Pavillon Éphémère (south)
+  { x1: 11, y1: 16, x2: 14, y2: 19, carpetColor: '#5b2e6e' },
 ];
 
-export const EXHIBITS: Exhibit[] = [
+export const ALL_EXHIBITS: Exhibit[] = [
+  // ── HALL D'ACCUEIL (2026 · Permanentes d'ouverture) ─────────────────────────
   {
-    id: 'nuit-info-20',
+    id: 'droit-reparer-2026',
+    inventoryNo: 'INV-2026-H01',
     wing: 'hall',
+    exhibitionType: 'permanente',
     display: 'wall-ne',
     x: 10.0,
     y: 9.0,
-    viewX: 10.3,
+    viewX: 10.2,
     viewY: 10.3,
-    year: '2006 – 2026',
-    category: 'Fresque Historique · Mur',
-    title: "La 20e Nuit de l'Info",
-    subtitle: "Vingt ans de code, de café, d'entraide et d'utopies concrètes",
+    year: '2026',
+    category: 'Exposition Permanente · Tableau',
+    materials: 'Charte européenne encadrée, plans de démontage ouvert',
+    title: 'Acte Européen du Droit à Réparer',
+    subtitle: 'La fin programmée des appareils collés et jetables',
     story:
-      "Née en 2006 d'une idée un peu folle — rassembler des milliers d'étudiants du coucher au lever du soleil pour résoudre des défis sociétaux — la Nuit de l'Info est devenue un laboratoire vivant. Vingt éditions plus tard, des dizaines de prototypes nés à 4h du matin ont inspiré de vrais projets open-source et solidaires.",
-    origin: 'Communauté enseignante & milliers de Nuitudiants',
+      "Entré en vigueur en 2026, le socle européen du droit à la réparation a imposé des batteries amovibles, des pièces détachées accessibles 10 ans et des schémas ouverts. Ce tournant réglementaire a relancé tout un tissu local d'ateliers de réparation et réduit de 40 % les déchets électroniques en dix ans.",
+    origin: 'Collectifs citoyens européens, Répar’Cafés & législateurs',
     impact:
-      'En 2046, le modèle des « nuits civiques de co-création » existe dans 90 pays pour prototyper des solutions locales en 15 heures.',
-    quote: "« Ils ne savaient pas que c'était impossible à coder en une nuit, alors ils l'ont livré avant 8h01. »",
+      'En 2046, la durée de vie moyenne d’un ordinateur ou d’un téléphone dépasse 11 ans grâce aux modules standardisés.',
+    quote: '« Si vous ne pouvez pas l’ouvrir, il ne vous appartient pas vraiment. »',
+    guideNote:
+      "Commençons en 2026, point de départ de notre chronologie. Le droit à réparer a posé les bases matérielles de toute la sobriété numérique des vingt années suivantes.",
     accent: '#e8b04b',
-    artifactKind: 'moon',
+    artifactKind: 'reparabilite',
     initiallyRestored: true,
     difficulty: 1,
-    corruptedTags: ['<nuit>', '04:00AM', 'CAFÉ++', 'GIT_PUSH', '20_ANS', 'TEAM'],
+    corruptedTags: ['<repair>', '2026_ACT', 'MODULAR', 'NO_GLUE', 'OPEN_HW', 'FIX_IT'],
   },
   {
-    id: 'communs-numeriques',
+    id: 'communs-ia-2026',
+    inventoryNo: 'INV-2026-H02',
     wing: 'hall',
+    exhibitionType: 'permanente',
     display: 'pedestal',
     x: 12.8,
-    y: 12.6,
+    y: 12.5,
     viewX: 12.8,
-    viewY: 14.0,
-    year: '2006 – 2026',
-    category: 'Vitrine Centrale',
-    title: 'Les Communs du Savoir Libre',
-    subtitle: 'Quand le partage gratuit bat les murs payants',
+    viewY: 13.9,
+    year: '2026',
+    category: 'Exposition Permanente · Vitrine Centrale',
+    materials: 'Serveur frugal open-hardware, archive sur disque optique longue durée',
+    title: 'Infrastructure Publique des Communs Numériques',
+    subtitle: 'Quand les bibliothèques, universités et logiciels libres font bloc',
     story:
-      "Encyclopédies collaboratives, cartographies citoyennes, bibliothèques logicielles libres : entre 2006 et 2026, l'Humanité a prouvé que la coopération ouverte pouvait bâtir les infrastructures numériques les plus fiables jamais créées.",
-    origin: 'Contributeurs bénévoles & communautés Open-Source',
+      "En 2026, alors que les infrastructures privées se concentraient, une coalition d'universités, de villes et de développeurs a lancé un réseau public de communs numériques : encyclopédies vérifiées, cartes libres, dépôts logiciels miroirs et jeux de données climatiques garantis hors-ligne.",
+    origin: 'Coalition internationale des bibliothèques, chercheurs et mainteneurs open-source',
     impact:
-      'Sert de socle juridique et technique aux bibliothèques publiques planétaires de 2046, garanties sans publicité ni captation de données.',
-    quote: '« Une connaissance partagée est la seule ressource qui double quand on la donne. »',
+      'Constitue en 2046 la colonne vertébrale éducative et scientifique mondiale, auditable par n’importe quel citoyen.',
+    quote: '« La connaissance publique mérite la même pérennité que les ponts et les bibliothèques. »',
+    guideNote:
+      "Cette vitrine centrale résume l'esprit du logiciel libre : des outils fiables, auditables et partagés. Sans ces fondations de 2026, rien de ce que vous allez voir n'aurait tenu.",
     accent: '#7c6cf0',
-    artifactKind: 'globe',
+    artifactKind: 'communs',
     initiallyRestored: true,
     difficulty: 1,
-    corruptedTags: ['<wiki>', 'MIT_LIC', 'OPEN_API', 'FORK()', 'README', 'FREE'],
+    corruptedTags: ['<commons>', 'GIT_2026', 'OPEN_DATA', 'MIRROR', 'PUBLIC', 'AUDIT'],
   },
+
+  // ── AILE OUEST : GALERIE DES COLLECTIONS INSOLITES (2027–2033) ──────────────
   {
     id: 'aerogoutte',
-    wing: 'lepine',
+    inventoryNo: 'INV-2028-I01',
+    wing: 'insolites',
+    exhibitionType: 'insolite',
     display: 'wall-ne',
-    x: 4.0,
-    y: 9.0,
-    viewX: 4.2,
-    viewY: 10.3,
+    x: 3.5,
+    y: 8.0,
+    viewX: 3.7,
+    viewY: 9.3,
     year: '2028',
-    category: 'Planche Concours Lépine · Mur',
-    title: 'AéroGoutte — Capteur de Rosée',
-    subtitle: "40 litres d'eau potable par jour, zéro électricité",
+    category: 'Collection Insolite · Planche Lépine',
+    materials: 'Membrane polymère hydrophile/hydrophobe, armature bambou',
+    title: 'AéroGoutte — Filet Capteur de Rosée',
+    subtitle: '35 litres d’eau potable par nuit sans un watt d’électricité',
     story:
-      "Primée au Concours Lépine 2028, cette toile légère inspirée de la carapace du scarabée du Namib combine micro-bosses hydrophiles et rainures hydrophobes. Dépliée la nuit comme un parapluie, elle condense l'humidité ambiante même dans les zones semi-arides.",
-    origin: 'Nadia Benali, bricoleuse biomimétique & fablab de Marseille',
+      "Inspirée de la carapace du coléoptère du Namib et primée au Concours Lépine 2028, cette toile biomimétique associe micro-bosses condensatrices et rigoles drainantes. Dépliée à la tombée de la nuit, elle collecte l'humidité atmosphérique dans les zones côtières arides.",
+    origin: 'Nadia Benali, ingénieure biomimétique & FabLab de Marseille',
     impact:
-      "En 2046, plus de 4 millions de foyers isolés et d'écoles rurales disposent d'une autonomie hydrique passive grâce aux plans en libre accès.",
-    quote: "« Le désert n'est pas vide d'eau, nous avions juste oublié comment l'écouter la nuit. »",
+      'Adoptée par plus de 3 millions de foyers ruraux et d’écoles en 2046 grâce à des plans de fabrication sous licence libre.',
+    quote: "« Le désert n'est pas vide d'eau ; nous avions oublié comment la cueillir avant l'aube. »",
+    guideNote:
+      "Observez cette planche du Concours Lépine 2028. Aucune électronique compliquée : juste une géométrie de surface copiée sur un scarabée du désert.",
     accent: '#4da8da',
     artifactKind: 'droplet',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['404_H2O', '<canvas>', 'DRY_ERR', 'NULL_DROP', 'CSS_MIST', 'LÉPINE'],
+    corruptedTags: ['404_H2O', '<canvas>', 'DRY_ERR', 'NULL_DROP', 'MIST.css', 'LEPINE'],
   },
   {
     id: 'mycopierre',
-    wing: 'lepine',
+    inventoryNo: 'INV-2030-I02',
+    wing: 'insolites',
+    exhibitionType: 'insolite',
     display: 'pedestal',
-    x: 4.2,
-    y: 13.3,
-    viewX: 4.2,
-    viewY: 14.7,
-    year: '2031',
-    category: 'Spécimen sous Vitrine',
-    title: 'MycoPierre — Béton Vivant',
-    subtitle: "Né d'une boîte de Petri oubliée pendant un pont de mai",
+    x: 4.0,
+    y: 11.4,
+    viewX: 4.0,
+    viewY: 12.7,
+    year: '2030',
+    category: 'Collection Insolite · Spécimen sous Vitrine',
+    materials: 'Bloc de béton recyclé, capsules d’argile et spores Bacillus',
+    title: 'Béton Auto-Cicatriçant aux Bactéries Calcifiantes',
+    subtitle: 'Des fissures d’ouvrages d’art qui se referment à la première pluie',
     story:
-      "En 2031, une doctorante oublie un échantillon de mycélium et de bactéries calcifiantes dans un mortier fissuré. À son retour, la fissure a disparu ! En encapsulant ces spores inoffensives dans le béton recyclé, les ponts et façades se réparent tout seuls dès qu'il pleut.",
-    origin: 'Hasard heureux · Labo Matériaux Vivants de Lyon',
+      "Industrialisé en 2030 après des essais sur ponts pilotes aux Pays-Bas et à Lyon, ce béton intègre des micro-capsules contenant des bactéries dormantes inoffensives et du lactate de calcium. Quand une fissure laisse entrer l'eau de pluie, les bactéries se réveillent et produisent du calcaire qui colmate la brèche en 72 heures.",
+    origin: 'Laboratoires Matériaux Vivants de Delft et Lyon',
     impact:
-      "Divise par trois l'empreinte carbone de la rénovation urbaine et double la durée de vie des ouvrages d'art.",
-    quote: '« Les meilleures découvertes commencent rarement par "Eurêka !", mais plutôt par "Tiens, c\'est bizarre…" »',
+      'Prolonge de 40 ans la durée de vie des ponts et réduit drastiquement la production mondiale de ciment neuf.',
+    quote: '« Un matériau qui se répare tout seul quand il pleut vaut mieux que dix campagnes de travaux. »',
+    guideNote:
+      "Dans cette vitrine, un bloc fissuré volontairement en 2030 : regardez la veine blanche de calcite produite naturellement par les bactéries au contact de l'eau.",
     accent: '#e07a3d',
     artifactKind: 'cube',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['CRACK.css', '<div>', 'Z-INDEX', 'SPORE_JS', 'PATCH_01', 'REPAIR'],
+    corruptedTags: ['CRACK.css', '<div>', 'CALCITE', 'SPORE_JS', 'PATCH_30', 'REPAIR'],
   },
   {
-    id: 'phytovoix',
-    wing: 'lepine',
+    id: 'brique-cafe',
+    inventoryNo: 'INV-2031-I03',
+    wing: 'insolites',
+    exhibitionType: 'insolite',
+    display: 'pedestal',
+    x: 4.0,
+    y: 14.8,
+    viewX: 4.0,
+    viewY: 16.0,
+    year: '2031',
+    category: 'Collection Insolite · Échantillon sous Vitrine',
+    materials: 'Marc de café pyrolysé (biochar), liant argile-chanvre',
+    title: 'Panneaux Acoustiques & Briques au Marc de Café',
+    subtitle: 'Du biochar de cafétéria qui renforce le bâti et absorbe le bruit',
+    story:
+      "Parti de travaux universitaires australiens puis déployé par des coopératives européennes en 2031, le marc de café torréfié sans oxygène (biochar) remplace une partie du sable rare dans les briques et absorbe jusqu'à 75 % des réverbérations sonores dans les cantines scolaires et bibliothèques.",
+    origin: 'Chercheurs RMIT & réseau des torréfacteurs solidaires',
+    impact:
+      'Valorise chaque année des centaines de milliers de tonnes de marc de café tout en préservant les carrières de sable.',
+    quote: '« Nos cafés du matin finissent aujourd’hui par rendre les salles de classe silencieuses. »',
+    guideNote:
+      "Une pièce insolite qui fait toujours sourire les visiteurs : la preuve qu'un déchet du quotidien peut devenir un matériau d'ingénierie sérieux.",
+    accent: '#c48a52',
+    artifactKind: 'coffee',
+    initiallyRestored: false,
+    difficulty: 1,
+    corruptedTags: ['BIOCHAR', 'CAFE_31', 'DECIBEL', '<audio>', 'SAND_404', 'BRICK'],
+  },
+  {
+    id: 'recifs-acoustiques',
+    inventoryNo: 'INV-2033-I04',
+    wing: 'insolites',
+    exhibitionType: 'insolite',
     display: 'wall-nw',
     x: 1.0,
-    y: 13.2,
+    y: 13.0,
     viewX: 2.3,
-    viewY: 13.2,
+    viewY: 13.0,
     year: '2033',
-    category: 'Tableau Savant Fou · Mur',
-    title: 'PhytoVoix — Traducteur Végétal',
-    subtitle: 'Comprendre les signaux électriques des plantes en temps réel',
+    category: 'Collection Insolite · Spectrogramme Mural',
+    materials: 'Hydrophone solaire, spectrogramme imprimé sur toile recyclée',
+    title: 'Enrichissement Acoustique des Récifs Coralliens',
+    subtitle: 'Diffuser le son d’un récif vivant pour guider les larves marines',
     story:
-      "Longtemps raillé comme un gadget de savant fou, ce minuscule clip posé sur une feuille lit les micro-potentiels d'action des cultures. Il traduit soif, stress thermique ou attaque de ravageurs 10 jours avant le moindre signe visible.",
-    origin: 'Pr. Henri Delacroix & coopérative agricole de Bretagne',
+      "Les larves de poissons et de coraux s'orientent en haute mer grâce au crépitement acoustique des récifs en bonne santé. En installant des haut-parleurs sous-marins solaires diffusant ces paysages sonores sur des récifs dégradés, des biologistes ont multiplié par deux la recolonisation naturelle en quelques mois.",
+    origin: 'Équipes d’écologie acoustique marine (Exeter, Indonésie, Polynésie)',
     impact:
-      "En 2046, l'irrigation de précision pilotée par les plantes elles-mêmes a réduit de 55 % la consommation d'eau agricole.",
-    quote: "« Les plantes nous parlaient depuis 400 millions d'années ; nous avons enfin branché le micro. »",
-    accent: '#54b968',
-    artifactKind: 'leaf',
+      'Couplé aux récifs en argile imprimée, cet outil low-tech accélère la restauration des nurseries côtières en 2046.',
+    quote: '« Pour faire revenir la vie dans un récif silencieux, il fallait d’abord lui rendre sa voix. »',
+    guideNote:
+      "Ce spectrogramme accroché au mur ouest montre la signature sonore d'un récif sain : des crevettes claqueuses qui servent de phare naturel aux poissons juvéniles.",
+    accent: '#3caea3',
+    artifactKind: 'coral',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['SIGNAL_0', '<audio>', 'BIO_BYTE', 'LEAF.svg', 'NO_SYNC', '429_DRY'],
+    corruptedTags: ['HYDRO_0', 'CORAL.wav', 'MUTE_ERR', '404_SEA', 'REEF_DB', 'SONAR'],
   },
+
+  // ── AILE EST : SALON TRANSITION & COLLECTIFS (2028–2037) ────────────────────
   {
     id: 'micro-forets',
+    inventoryNo: 'INV-2029-C01',
     wing: 'collectifs',
+    exhibitionType: 'permanente',
     display: 'wall-ne',
-    x: 21.0,
-    y: 9.0,
-    viewX: 21.2,
-    viewY: 10.3,
+    x: 20.5,
+    y: 8.0,
+    viewX: 20.7,
+    viewY: 9.3,
     year: '2029',
-    category: 'Tableau Panoramique · Mur',
-    title: 'Corridors de Micro-Forêts',
-    subtitle: '-6°C en pleine canicule grâce aux habitants',
+    category: 'Exposition Permanente · Cartographie Murale',
+    materials: 'Relevé thermographique satellite, carte OpenStreetMap annotée',
+    title: 'Corridors de Micro-Forêts & Villes-Éponges',
+    subtitle: 'Jusqu’à -5°C en îlot de chaleur grâce aux plantations citoyennes',
     story:
-      "Parti d'une cartographie participative des parkings sous-utilisés, un mouvement citoyen mondial a planté des milliers de micro-forêts natives ultra-denses reliées entre elles. En 5 ans, la biodiversité urbaine a explosé et les nuits tropicales ont reculé.",
-    origin: 'Collectifs de quartiers, écoles & cartographes OpenStreetMap',
+      "En croisant thermographie urbaine libre et méthode Miyawaki, des centaines de municipalités et collectifs d'habitants ont désimperméabilisé parkings et cours d'école entre 2026 et 2032. L'eau de pluie s'infiltre dans les nappes et la canopée dense rafraîchit les quartiers durant les canicules.",
+    origin: 'Collectifs urbains, hydrologues & contributeurs OpenStreetMap',
     impact:
-      'En 2046, 80 % des métropoles européennes possèdent une canopée continue à moins de 3 minutes à pied de chaque logement.',
-    quote: "« Un arbre planté ensemble refroidit une rue ; mille forêts citoyennes changent le climat d'une ville. »",
+      'En 2046, 75 % des grandes villes européennes ont réduit leurs pics d’inondation et leurs nuits tropicales.',
+    quote: '« Remplacer le bitume par un sol vivant reste la climatisation la plus fiable jamais inventée. »',
+    guideNote:
+      "Regardez le contraste thermique sur cette carte de 2029 : les zones rouges reculent partout où les habitants ont reconnecté les sols vivants.",
     accent: '#4da870',
     artifactKind: 'forest',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['HEAT_99', '<map>', 'BITUME', 'CANOPY', 'CO2_FIX', 'OPEN_GEO'],
+    corruptedTags: ['HEAT_99', '<map>', 'BITUME', 'SPONGE', 'CO2_FIX', 'OPEN_GEO'],
+  },
+  {
+    id: 'voiliers-cargos',
+    inventoryNo: 'INV-2031-C02',
+    wing: 'collectifs',
+    exhibitionType: 'permanente',
+    display: 'wall-ne',
+    x: 23.0,
+    y: 8.0,
+    viewX: 23.0,
+    viewY: 9.3,
+    year: '2031',
+    category: 'Exposition Permanente · Plan Naval',
+    materials: 'Plan d’architecture navale, échantillon de voile rigide composite',
+    title: 'Cargos Véliques à Ailes Rigides Automatisées',
+    subtitle: 'Le retour du vent optimisé par routage météo open-source',
+    story:
+      "Dès la fin des années 2020, des armateurs européens ont équipé les cargos transatlantiques d'ailes rigides orientables assistées par routage météorologique prédictif. Sans bouleverser les ports existants, la propulsion vélique économise entre 40 % et 70 % de carburant sur les lignes régulières.",
+    origin: 'Chantiers navals de Bretagne, ingénieurs aérodynamiciens & marins',
+    impact:
+      'En 2046, plus de 3 500 navires marchands combinent ailes rigides et carburants de synthèse bas-carbone.',
+    quote: '« Le vent est gratuit depuis toujours ; il nous manquait juste de meilleurs logiciels météo. »',
+    guideNote:
+      "Un grand classique de l'ingénierie pragmatique : plutôt que d'attendre une technologie miracle, on remet des ailes modernes sur la flotte existante.",
+    accent: '#3b82f6',
+    artifactKind: 'ship',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['WIND_0', '<route>', 'CARGO_31', 'SAIL.svg', 'PORT_404', 'KNOTS'],
   },
   {
     id: 'dessalement-solaire',
+    inventoryNo: 'INV-2034-C03',
     wing: 'collectifs',
+    exhibitionType: 'permanente',
     display: 'pedestal',
     x: 21.2,
-    y: 13.3,
+    y: 11.4,
     viewX: 21.2,
-    viewY: 14.7,
+    viewY: 12.7,
     year: '2034',
-    category: 'Prototype sous Vitrine',
-    title: 'Feuille Solaire de Dessalement',
-    subtitle: "De l'eau douce avec du soleil, du cuivre recyclé et un hydrogel à 15 €",
+    category: 'Exposition Permanente · Prototype sous Vitrine',
+    materials: 'Feuille multicouche cuivre recyclé, hydrogel capillaire, vitre verre',
+    title: 'Distillateur Solaire Passif Anti-Encrassement',
+    subtitle: 'Produire de l’eau douce sans membrane haute pression ni saumure toxique',
     story:
-      "Contrairement aux usines énergivores qui rejettent des saumures toxiques, cette feuille multicouche flottante distille l'eau de mer par convection naturelle tout en rejetant le sel purifié la nuit sans s'encrasser.",
-    origin: "Alliance d'ingénieurs low-tech de Tunis, Dakar et Grenoble",
+      "Issu de recherches publiées au MIT et en Chine puis adapté en open-hardware en 2034, cet évaporateur solaire passif à convection thermohaline produit de l'eau potable à faible coût tout en expulsant le sel cristallisé la nuit sans jamais boucher ses filtres.",
+    origin: 'Consortium ingénieurs low-tech Méditerranée – Sahel',
     impact:
-      'Fournit une eau potable résiliente aux archipels et régions côtières touchées par la sécheresse, réparable avec des outils simples.',
-    quote: "« La haute technologie la plus élégante est celle que n'importe quel village peut réparer. »",
+      'Sécurise l’approvisionnement en eau potable des îles et villages côtiers avec une maintenance locale simple.',
+    quote: '« La meilleure technologie est celle que l’on peut entretenir avec une clé de 12 et du soleil. »',
+    guideNote:
+      "Sous cette vitrine, un module complet assemblé en 2034. Remarquez l'absence de pompe : seule la physique de convection fait circuler le sel.",
     accent: '#e6b83a',
     artifactKind: 'sun',
     initiallyRestored: false,
@@ -329,103 +503,421 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     id: 'trains-frugaux',
+    inventoryNo: 'INV-2036-C04',
     wing: 'collectifs',
-    display: 'wall-ne',
-    x: 23.2,
-    y: 9.0,
-    viewX: 23.2,
-    viewY: 10.3,
+    exhibitionType: 'permanente',
+    display: 'pedestal',
+    x: 21.2,
+    y: 14.8,
+    viewX: 21.2,
+    viewY: 16.0,
     year: '2036',
-    category: 'Affiche Rétro-Ferroviaire · Mur',
-    title: 'Navettes Rail-Léger Frugales',
-    subtitle: 'Réveiller les petites lignes oubliées sans bétonner',
+    category: 'Exposition Permanente · Maquette sous Vitrine',
+    materials: 'Maquette 1:25 aluminium recyclé, module batterie échangeable',
+    title: 'Navettes Rail-Léger pour Petites Lignes',
+    subtitle: 'Réouvrir les voies ferrées rurales sans coûts pharaoniques',
     story:
-      "Plutôt que de construire des infrastructures pharaoniques, une coopérative a réouvert des milliers de kilomètres de voies secondaires avec des navettes ultralégères autonomes sur batteries échangeables et freinage régénératif à 92 %.",
-    origin: 'Coopérative Rail-Communs & syndicats de territoires ruraux',
+      "Inspirés des projets Flexy et Draisy initiés en France puis généralisés en Europe en 2036, ces trains très légers sur batteries recyclables réutilisent des milliers de kilomètres de voies secondaires abandonnées, avec une usure minimale des rails et des passages à niveau simplifiés.",
+    origin: 'Coopératives ferroviaires territoriales & consortiums régionaux',
     impact:
-      'Désenclave les villages en 2046 et divise par deux les trajets pendulaires individuels en voiture.',
-    quote: "« Le futur de la mobilité roulait déjà sur les rails que nos grands-parents nous avaient laissés. »",
+      'Reconnecte plus de 1 200 bourgs ruraux aux métropoles en 2046 tout en divisant par deux la dépendance à la voiture solo.',
+    quote: '« Le réseau ferré du futur dormait déjà sous les ronces de nos campagnes. »',
+    guideNote:
+      "Cette maquette illustre le pragmatisme ferroviaire de 2036 : légèreté, sobriété énergétique et réutilisation de l'existant.",
     accent: '#3caea3',
     artifactKind: 'train',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['RAIL_404', '<route>', 'VITESSE', 'KINETIC', 'COOP_26', 'TRAIN.js'],
+    corruptedTags: ['RAIL_404', '<track>', 'LIGHT_EV', 'KINETIC', 'COOP_36', 'TRAIN.js'],
+  },
+
+  // ── AILE NORD : ROTONDE SCIENCES & HORIZON 2046 (2038–2046) ─────────────────
+  {
+    id: 'batteries-sodium-lignine',
+    inventoryNo: 'INV-2039-F01',
+    wing: 'futur',
+    exhibitionType: 'permanente',
+    display: 'wall-ne',
+    x: 10.5,
+    y: 1.0,
+    viewX: 10.7,
+    viewY: 2.3,
+    year: '2039',
+    category: 'Exposition Permanente · Coupe Technique Murale',
+    materials: 'Cellule prismatique en coupe, électrode en carbone dur issu de lignine',
+    title: 'Batteries Stationnaires Sodium-Ion & Lignine',
+    subtitle: 'Stocker l’énergie solaire sans lithium, ni cobalt, ni risque d’incendie',
+    story:
+      "Généralisées sur les réseaux de quartier en 2039, les batteries sodium-ion à anode de carbone dérivé de la lignine de bois (un résidu papetier) ont résolu l'équation du stockage stationnaire : matériaux abondants, non inflammables, résistantes au grand froid et recyclables en circuit court.",
+    origin: 'Laboratoires électrochimie Europe – Scandinavie – Asie',
+    impact:
+      'Permet en 2046 de lisser l’intermittence solaire et éolienne à l’échelle de chaque quartier sans dépendance minière critique.',
+    quote: '« Du sel de mer et du bois recyclé pour garder la lumière allumée toute la nuit. »',
+    guideNote:
+      "Nous entrons dans la décennie 2038–2046. Ces batteries sodium-lignine ont supprimé le principal goulot d'étranglement des énergies renouvelables.",
+    accent: '#f59e0b',
+    artifactKind: 'battery',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['NA_ION', 'LITHIUM0', 'GRID_500', '<energy>', 'CELL_39', 'STORE()'],
   },
   {
     id: 'bio-adn-sobre',
+    inventoryNo: 'INV-2041-F02',
     wing: 'futur',
+    exhibitionType: 'permanente',
     display: 'wall-ne',
-    x: 11.2,
+    x: 14.2,
     y: 1.0,
-    viewX: 11.4,
+    viewX: 14.4,
     viewY: 2.3,
     year: '2041',
-    category: 'Triptyque Scientifique · Mur',
-    title: 'Bio-Archives ADN & Calcul Sobre',
-    subtitle: 'Toute la culture humaine dans une fiole, sans climatisation',
+    category: 'Exposition Permanente · Triptyque Scientifique',
+    materials: 'Capsule de verre silice gravé 5D & fiole d’ADN synthétique encapsulé',
+    title: 'Archivage Froid sur Verre Silice & ADN',
+    subtitle: 'Sauvegarder la culture humaine sans datacenters climatisés',
     story:
-      "Face à l'explosion énergétique des datacenters des années 2020, des chercheurs ont perfectionné le stockage sur ADN synthétique et les puces photoniques ultra-sobres. L'archivage froid ne consomme plus rien et traverse les siècles sans obsolescence.",
-    origin: 'Consortium BioCompute Ouvert (Europe – Japon – Afrique)',
+      "Face à la consommation électrique des fermes de serveurs des années 2020, l'archivage froid des bibliothèques nationales et données scientifiques a basculé en 2041 sur disques de quartz gravés au laser et capsules d'ADN synthétique. Consommation au repos : zéro watt, durée de conservation : plusieurs millénaires.",
+    origin: 'Archives Nationales, consortium BioArchive & opticiens européens',
     impact:
-      "Réduit de 85 % la consommation électrique mondiale du stockage de données tout en sécurisant la mémoire de l'Humanité pour 10 000 ans.",
-    quote: "« La nature sauvegarde son code source depuis 3,8 milliards d'années sans jamais faire surchauffer la planète. »",
+      'Réduit de 70 % l’énergie dédiée au stockage de données froides mondiales tout en éliminant la migration forcée de disques tous les 5 ans.',
+    quote: '« L’ADN sauvegarde le code du vivant depuis 3,8 milliards d’années sans ventilateur. »',
+    guideNote:
+      "En tant que programmeur, cette pièce me fascine : enfin un support de backup qui ne tombe pas en panne au bout de cinq ans.",
     accent: '#b47ef0',
     artifactKind: 'dna',
     initiallyRestored: false,
     difficulty: 3,
-    corruptedTags: ['ATCG_ERR', '<memory>', 'RAM_LEAK', 'DNA_HASH', '2041_BUG', 'PHOTON'],
+    corruptedTags: ['ATCG_ERR', '<memory>', 'RAM_LEAK', 'DNA_HASH', '2041_BUG', 'SILICA'],
+  },
+  {
+    id: 'protheses-open-2043',
+    inventoryNo: 'INV-2043-F03',
+    wing: 'futur',
+    exhibitionType: 'permanente',
+    display: 'pedestal',
+    x: 10.6,
+    y: 4.5,
+    viewX: 10.6,
+    viewY: 5.7,
+    year: '2043',
+    category: 'Exposition Permanente · Vitrine Médicale',
+    materials: 'Polymère biosourcé imprimé 3D, capteurs myoélectriques open-hardware',
+    title: 'Prothèses Myoélectriques Open-Source Évolutives',
+    subtitle: 'Imprimables localement et ajustables à mesure que l’enfant grandit',
+    story:
+      "S'appuyant sur des décennies de travail associatif (e-NABLE, Bionico) et la certification médicale ouverte de 2043, ces prothèses légères captent les micro-signaux musculaires sans chirurgie. Leurs plans paramétriques permettent aux hôpitaux locaux d'imprimer une pièce de remplacement en 4 heures pour moins de 80 €.",
+    origin: 'Réseau international de makers, ergothérapeutes & hôpitaux publics',
+    impact:
+      'Divise par vingt le coût d’appareillage pédiatrique dans le monde entier en 2046.',
+    quote: '« Un fichier libre bien conçu peut redonner un geste à l’autre bout de la planète. »',
+    guideNote:
+      "Voilà ce que produit la rencontre entre open-source et médecine : des prothèses réparables, personnalisées et accessibles sans barrière financière.",
+    accent: '#38bdf8',
+    artifactKind: 'prosthetic',
+    initiallyRestored: false,
+    difficulty: 3,
+    corruptedTags: ['MYO_ERR', 'STL_404', 'OPEN_MED', '<servo>', 'PRINT_3D', 'CARE_43'],
   },
   {
     id: 'babelia-2046',
+    inventoryNo: 'INV-2046-F04',
     wing: 'futur',
+    exhibitionType: 'permanente',
     display: 'pedestal',
-    x: 13.0,
-    y: 4.2,
-    viewX: 13.0,
-    viewY: 5.5,
+    x: 14.5,
+    y: 4.5,
+    viewX: 14.5,
+    viewY: 5.7,
     year: '2046',
-    category: "Chef-d'œuvre Central · Vitrine",
-    title: "Babelia — L'École Universelle",
-    subtitle: 'Apprendre ensemble dans toutes les langues, accessible à tous',
+    category: "Exposition Permanente · Chef-d'œuvre Central",
+    materials: 'Terminal frugal e-ink + matrice braille haptique, réseau maillé local',
+    title: "Babelia — Bibliothèque Universelle Hors-Ligne",
+    subtitle: 'Apprendre dans 700 langues, en braille, LSF et audio, même sans Internet',
     story:
-      "Dernier souvenir rapporté de votre voyage en 2046 : une plateforme éducative libre, fonctionnant même sans Internet grâce aux réseaux maillés locaux. Elle traduit instantanément en 700 langues, en langue des signes 3D, en audio clair et en mode anti-surcharge cognitive.",
-    origin: "Collectif mondial d'enseignants, traducteurs & développeurs",
+      "Point d'orgue de notre voyage en 2046 : un système éducatif libre tournant sur un boîtier basse consommation de 5 watts. Grâce à des modèles de traduction frugaux embarqués et à la synchronisation par réseau maillé local, chaque école rurale accède aux cours, sous-titres en langue des signes et synthèses audio sans dépendre du cloud.",
+    origin: "Coalition mondiale d'enseignants, linguistes & ingénieurs accessibilité",
     impact:
-      "En 2046, l'accès au savoir ne dépend plus ni du lieu de naissance, ni du handicap, ni de la bande passante.",
-    quote: "« Un futur réussi n'est pas celui où la technologie impressionne, mais celui où personne n'est laissé devant la porte. »",
+      "En 2046, l'accès au savoir ne dépend plus ni du débit Internet, ni de la langue maternelle, ni du handicap.",
+    quote: "« Un futur réussi n'est pas celui qui éblouit, mais celui où personne ne reste devant la porte. »",
+    guideNote:
+      "Notre dernière pièce de la Rotonde 2046 : une technologie sobre, hors-ligne et universellement accessible. C'est pour transmettre cela que ce musée existe.",
     accent: '#59b7e8',
     artifactKind: 'book',
     initiallyRestored: false,
     difficulty: 3,
     corruptedTags: ['LANG_ERR', '<aria-*>', 'OFFLINE', 'A11Y_OK', '2046_KEY', 'FUTURE'],
   },
+
+  // ── PAVILLON ÉPHÉMÈRE — SAISON A : LOW-TECH & OBJETS RÉPARÉS (2027–2035) ───
+  {
+    id: 'eph-frigo-argile',
+    inventoryNo: 'TEMP-A01-2029',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'lowtech',
+    display: 'wall-ne',
+    x: 10.0,
+    y: 19.0,
+    viewX: 10.2,
+    viewY: 20.3,
+    year: '2029',
+    category: 'Exposition Éphémère · Planche Technique',
+    materials: 'Argile poreuse imprimée 3D, sable humide, zéro réfrigérant',
+    title: 'Réfrigérateur Évaporatif en Argile 3D',
+    subtitle: 'Conserver vaccins et récoltes sans électricité grâce à la géométrie poreuse',
+    story:
+      "Réinterprétation géométrique du frigo du désert (zeer pot) optimisée par simulation thermique libre : ses parois alvéolées augmentent la surface d'évaporation de 60 %, maintenant une chambre fraîche jusqu'à 14°C en dessous de la température extérieure.",
+    origin: 'Ateliers céramique & écoles d’ingénieurs de Rabat et Toulouse',
+    impact:
+      'Réduit de moitié les pertes alimentaires post-récolte dans les régions sans chaîne du froid électrique.',
+    quote: '« L’argile et l’évaporation travaillent depuis 4 000 ans ; nous leur avons juste offert un meilleur design. »',
+    guideNote:
+      "Bienvenue au Pavillon des Expositions Éphémères ! Ce cycle met à l'honneur des objets sobres : regardez la coupe géométrique de ce refroidisseur en terre cuite.",
+    accent: '#c084fc',
+    artifactKind: 'fridge',
+    initiallyRestored: false,
+    difficulty: 1,
+    corruptedTags: ['TEMP_45C', 'CLAY_3D', 'NO_GRID', '<cool>', 'POT_29', 'LOWTECH'],
+  },
+  {
+    id: 'eph-clavier-braille',
+    inventoryNo: 'TEMP-A02-2032',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'lowtech',
+    display: 'pedestal',
+    x: 12.8,
+    y: 22.0,
+    viewX: 12.8,
+    viewY: 23.2,
+    year: '2032',
+    category: 'Exposition Éphémère · Vitrine Centrale',
+    materials: 'Micro-actionneurs magnétiques open-source, boîtier PLA recyclé',
+    title: 'Afficheur Braille de Poche Open-Hardware',
+    subtitle: 'Diviser par dix le prix des plages braille grâce aux micro-aimants',
+    story:
+      "Longtemps facturées plusieurs milliers d'euros à cause de leurs composants piézoélectriques propriétaires, les plages braille ont été démocratisées en 2032 par un design open-hardware à micro-bascule magnétique consommant de l'énergie uniquement au changement de ligne.",
+    origin: 'Communauté d’utilisateurs déficients visuels & fablabs européens',
+    impact:
+      'Rend la lecture tactile numérique abordable pour les écoles et particuliers à travers le monde.',
+    quote: '« L’accessibilité ne devrait jamais être un produit de luxe. »',
+    guideNote:
+      "Pièce maîtresse de cette exposition temporaire : un afficheur braille réparable coûtant le prix d'un clavier ordinaire.",
+    accent: '#a855f7',
+    artifactKind: 'braille',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['BRAILLE0', '<aria>', 'A11Y_32', 'MAGNET', 'OPEN_UX', 'TACTILE'],
+  },
+  {
+    id: 'eph-lave-pedales',
+    inventoryNo: 'TEMP-A03-2034',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'lowtech',
+    display: 'wall-ne',
+    x: 15.2,
+    y: 19.0,
+    viewX: 15.2,
+    viewY: 20.3,
+    year: '2034',
+    category: 'Exposition Éphémère · Schéma d’Atelier',
+    materials: 'Pièces de vélo recyclées, filtre microfibres lavable en inox',
+    title: 'Lave-Linge Mécanique & Filtre Microplastiques',
+    subtitle: 'Cinq minutes de pédalage, 10 litres d’eau et 98 % de microfibres captées',
+    story:
+      "Conçu en pièces de vélo standard facilement réparables et doté d'une cartouche filtrante mécanique lavable, ce lave-linge autonome équipe les campings écologiques, refuges et logements hors-réseau tout en empêchant les microplastiques textiles d'atteindre les rivières.",
+    origin: 'Coopérative étudiante Low-Tech Lab & ateliers vélo associatifs',
+    impact:
+      'Son filtre mécanique libre a ensuite été repris de série sur les machines domestiques électriques dès 2036.',
+    quote: '« Un vieux pédalier bien pensé vaut parfois un moteur de 2 000 watts. »',
+    guideNote:
+      "Le plus beau dans ce prototype de 2034 ? Son filtre anti-microfibres en inox est devenu un standard industriel deux ans plus tard.",
+    accent: '#d8b4fe',
+    artifactKind: 'bike',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['MICRO_PL', 'PEDAL_34', 'FILTER', '<cycle>', 'H2O_10L', 'REUSE'],
+  },
+
+  // ── PAVILLON ÉPHÉMÈRE — SAISON B : HASARDS HEUREUX DE LABO (2027–2035) ─────
+  {
+    id: 'eph-encre-suie',
+    inventoryNo: 'TEMP-B01-2027',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'labo',
+    display: 'wall-ne',
+    x: 10.0,
+    y: 19.0,
+    viewX: 10.2,
+    viewY: 20.3,
+    year: '2027',
+    category: 'Exposition Éphémère · Estampe Murale',
+    materials: 'Pigment carbone issu de particules fines captées, papier chanvre',
+    title: 'Encre d’Imprimerie issue de Particules Captées',
+    subtitle: 'Transformer la pollution urbaine en encre noire pour livres et affiches',
+    story:
+      "Développée à partir de filtres d'échappement purifiés puis généralisée dans l'édition scolaire en 2027, cette encre fixe durablement le carbone noir capté dans l'air urbain dans des pigments stables, remplaçant les encres pétrochimiques classiques.",
+    origin: 'Artistes-chimistes de Bangalore & imprimeurs indépendants',
+    impact:
+      'Plusieurs millions de manuels et d’affiches culturelles sont imprimés chaque année avec du carbone recyclé de l’air.',
+    quote: '« Transformer un nuage de suie en une page de roman : la plus belle revanche de la chimie. »',
+    guideNote:
+      "Ce second cycle temporaire célèbre la sérendipité : cette estampe est littéralement imprimée avec des particules fines retirées de l'air urbain.",
+    accent: '#f472b6',
+    artifactKind: 'ink',
+    initiallyRestored: false,
+    difficulty: 1,
+    corruptedTags: ['SOOT_27', 'CARBON', '<print>', 'CMYK_ERR', 'AIR_INK', 'LAB_01'],
+  },
+  {
+    id: 'eph-algue-flex',
+    inventoryNo: 'TEMP-B02-2030',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'labo',
+    display: 'pedestal',
+    x: 12.8,
+    y: 22.0,
+    viewX: 12.8,
+    viewY: 23.2,
+    year: '2030',
+    category: 'Exposition Éphémère · Échantillon sous Vitrine',
+    materials: 'Biopolymère d’algues brunes, plastifiant glycérol végétal',
+    title: 'Film d’Emballage aux Algues Soluble en Mer',
+    subtitle: 'Un essai culinaire raté devenu substitut industriel au film plastique',
+    story:
+      "Né d'un mélange d'alginate oublié sur une plaque tiède, ce film translucide résiste au sec pendant deux ans mais se dégrade intégralement dans le compost ou l'eau de mer en moins d'une semaine sans produire de microplastiques.",
+    origin: 'Jeune pousse océanique de Roscoff & chimistes des biopolymères',
+    impact:
+      'Remplace dès 2033 une large part des films d’emballage à usage unique dans la restauration et la logistique.',
+    quote: '« Si un emballage finit par accident dans l’océan, il doit pouvoir redevenir nourriture pour les algues. »',
+    guideNote:
+      "Observez la transparence de ce film sous la vitrine : un accident de laboratoire qui a éliminé des milliers de tonnes de plastique jetable.",
+    accent: '#34d399',
+    artifactKind: 'algae',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['PLASTIC0', 'ALGAE_30', 'BIO_FILM', '<ocean>', 'MELT_7D', 'LAB_02'],
+  },
+  {
+    id: 'eph-verre-recuit',
+    inventoryNo: 'TEMP-B03-2035',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'labo',
+    display: 'wall-ne',
+    x: 15.2,
+    y: 19.0,
+    viewX: 15.2,
+    viewY: 20.3,
+    year: '2035',
+    category: 'Exposition Éphémère · Panneau Solaire Test',
+    materials: 'Verre micro-structuré ultra-fin, revêtement anti-grêle',
+    title: 'Verre Solaire Ultra-Fin d’un Cycle de Four Inattendu',
+    subtitle: 'Une coupure thermique révèle un verre deux fois plus léger et résistant à la grêle',
+    story:
+      "Lors d'une interruption électrique imprévue en 2035, un four de recuit de verriers lorrains a produit une contrainte interne inédite. Résultat : un verre photovoltaïque de 1,2 mm capable d'encaisser la grêle tout en divisant par deux le poids des panneaux solaires sur toitures légères.",
+    origin: 'Verriers de Lorraine & institut photovoltaïque européen',
+    impact:
+      'Permet d’équiper en solaire des milliers de gymnases, hangars et immeubles anciens trop fragiles auparavant.',
+    quote: '« Parfois, le meilleur protocole expérimental est une panne de courant au bon moment. »',
+    guideNote:
+      "Dernière pépite de ce cycle temporaire : une panne de four qui a débloqué le solaire sur toutes les toitures légères d'Europe.",
+    accent: '#60a5fa',
+    artifactKind: 'glass',
+    initiallyRestored: false,
+    difficulty: 2,
+    corruptedTags: ['OVEN_ERR', 'GLASS_35', 'HAIL_OK', '<solar>', 'THIN_1MM', 'LAB_03'],
+  },
+];
+
+export const GUIDED_TOURS: GuidedTourDef[] = [
+  {
+    id: 'essentiel',
+    name: 'Parcours Essentiel (2026–2046)',
+    duration: '5 étapes · Tous publics',
+    description: 'Les grandes étapes réalistes de 2026 à 2046, de la réparabilité jusqu’à Babelia.',
+    exhibitIds: [
+      'droit-reparer-2026',
+      'aerogoutte',
+      'micro-forets',
+      'batteries-sodium-lignine',
+      'babelia-2046',
+    ],
+  },
+  {
+    id: 'insolites',
+    name: 'Parcours Collections Insolites',
+    duration: '4 étapes · Lépine & Sérendipité',
+    description: 'Zoom sur les inventions étonnantes, le biomimétisme et les matériaux inattendus.',
+    exhibitIds: ['aerogoutte', 'mycopierre', 'brique-cafe', 'recifs-acoustiques'],
+  },
+  {
+    id: 'climat',
+    name: 'Parcours Climat & Transition',
+    duration: '4 étapes · Planète & Énergie',
+    description: 'Villes-éponges, voiliers-cargos, dessalement passif et rail léger.',
+    exhibitIds: ['micro-forets', 'voiliers-cargos', 'dessalement-solaire', 'trains-frugaux'],
+  },
+  {
+    id: 'ephemere',
+    name: 'Visite de l’Exposition Éphémère',
+    duration: '3 étapes · Pavillon Sud',
+    description: 'Découverte guidée des œuvres temporaires actuellement accrochées au Pavillon Sud.',
+    exhibitIds: ['eph-frigo-argile', 'eph-clavier-braille', 'eph-lave-pedales'],
+    requiredSeason: 'lowtech',
+  },
 ];
 
 export const PROPS: PropDef[] = [
-  { kind: 'desk', x: 15.2, y: 15.8 },
+  // Hall reception & museum info signage
+  { kind: 'desk', x: 15.2, y: 15.0 },
+  { kind: 'signBoard', x: 10.2, y: 15.2, label: 'VISITES' },
   { kind: 'plant', x: 9.5, y: 9.6 },
   { kind: 'plant', x: 16.2, y: 9.6 },
-  { kind: 'plant', x: 9.5, y: 16.6 },
-  { kind: 'bench', x: 10.6, y: 15.6, axis: 'x' },
-  { kind: 'ropePost', x: 11.9, y: 11.8 },
-  { kind: 'ropePost', x: 13.7, y: 11.8 },
-  { kind: 'ropePost', x: 11.9, y: 13.4 },
-  { kind: 'ropePost', x: 13.7, y: 13.4 },
-  { kind: 'plant', x: 1.5, y: 9.6 },
+  { kind: 'plant', x: 9.5, y: 15.6 },
+  { kind: 'bench', x: 14.5, y: 10.6 },
+  // Velvet ropes around Hall central vitrine
+  { kind: 'ropePost', x: 11.9, y: 11.7 },
+  { kind: 'ropePost', x: 13.7, y: 11.7 },
+  { kind: 'ropePost', x: 11.9, y: 13.3 },
+  { kind: 'ropePost', x: 13.7, y: 13.3 },
+  // Insolites wing decor
+  { kind: 'plant', x: 1.5, y: 8.6 },
   { kind: 'plant', x: 1.5, y: 16.6 },
-  { kind: 'bench', x: 5.5, y: 15.8, axis: 'x' },
-  { kind: 'plant', x: 24.0, y: 9.6 },
+  { kind: 'bench', x: 6.0, y: 15.8 },
+  // Collectifs wing decor
+  { kind: 'plant', x: 24.0, y: 8.6 },
   { kind: 'plant', x: 24.0, y: 16.6 },
-  { kind: 'bench', x: 19.8, y: 15.8, axis: 'x' },
+  { kind: 'bench', x: 19.2, y: 15.8 },
+  // Futur Rotonde columns & velvet ropes around Babelia
   { kind: 'pillar', x: 8.7, y: 1.8 },
   { kind: 'pillar', x: 16.8, y: 1.8 },
   { kind: 'plant', x: 8.7, y: 6.4 },
   { kind: 'plant', x: 16.8, y: 6.4 },
-  { kind: 'ropePost', x: 12.1, y: 3.4 },
-  { kind: 'ropePost', x: 13.9, y: 3.4 },
-  { kind: 'ropePost', x: 12.1, y: 5.0 },
-  { kind: 'ropePost', x: 13.9, y: 5.0 },
+  { kind: 'ropePost', x: 13.6, y: 3.7 },
+  { kind: 'ropePost', x: 15.4, y: 3.7 },
+  { kind: 'ropePost', x: 13.6, y: 5.3 },
+  { kind: 'ropePost', x: 15.4, y: 5.3 },
+  // Ephemeral pavilion decor & velvet ropes around central vitrine
+  { kind: 'plant', x: 9.5, y: 23.4 },
+  { kind: 'plant', x: 16.0, y: 23.4 },
+  { kind: 'signBoard', x: 9.8, y: 21.8, label: 'TEMP' },
+  { kind: 'ropePost', x: 11.9, y: 21.2 },
+  { kind: 'ropePost', x: 13.7, y: 21.2 },
+  { kind: 'ropePost', x: 11.9, y: 22.8 },
+  { kind: 'ropePost', x: 13.7, y: 22.8 },
 ];
+
+/** Returns all exhibits currently on display in the museum for the active ephemeral season */
+export function getActiveExhibits(season: EphemeralSeasonId): Exhibit[] {
+  return ALL_EXHIBITS.filter(
+    (e) => !e.ephemeralSeason || e.ephemeralSeason === season
+  );
+}
 
 export function getTileZone(tx: number, ty: number): WingId | 'corridor' | null {
   for (const w of WINGS) {
@@ -441,7 +933,7 @@ export function getTileZone(tx: number, ty: number): WingId | 'corridor' | null 
   return null;
 }
 
-export function isWalkable(wx: number, wy: number): boolean {
+export function isWalkable(wx: number, wy: number, season: EphemeralSeasonId = 'lowtech'): boolean {
   const margin = 0.28;
   const pts: [number, number][] = [
     [wx - margin, wy - margin],
@@ -454,7 +946,7 @@ export function isWalkable(wx: number, wy: number): boolean {
       return false;
     }
   }
-  for (const ex of EXHIBITS) {
+  for (const ex of getActiveExhibits(season)) {
     if (ex.display !== 'pedestal') continue;
     const dx = wx - ex.x;
     const dy = wy - ex.y;
@@ -464,7 +956,7 @@ export function isWalkable(wx: number, wy: number): boolean {
   }
   for (const p of PROPS) {
     if (p.kind === 'ropePost') continue;
-    const rad = p.kind === 'desk' ? 0.75 : p.kind === 'bench' ? 0.52 : 0.44;
+    const rad = p.kind === 'desk' ? 0.72 : p.kind === 'bench' ? 0.52 : 0.44;
     const dx = wx - p.x;
     const dy = wy - p.y;
     if (dx * dx + dy * dy < rad * rad) {

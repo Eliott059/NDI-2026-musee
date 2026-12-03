@@ -1,8 +1,14 @@
 import './style.css';
 import {
-  EXHIBITS,
+  ALL_EXHIBITS,
+  EPHEMERAL_SEASONS,
+  EphemeralSeasonId,
   Exhibit,
+  ExhibitionType,
+  GUIDED_TOURS,
+  GuidedTourDef,
   WingId,
+  getActiveExhibits,
   getWingById,
   isWalkable,
 } from './data/museumData';
@@ -10,6 +16,7 @@ import { sound } from './audio/sound';
 import { Camera, isoWorldOrigin, screenToWorld, worldToScreen } from './engine/isoMath';
 import {
   BotState,
+  NpcVisitor,
   PlayerState,
   Spark,
   getWingAt,
@@ -24,7 +31,7 @@ import {
 import { BrickBreakerGame } from './games/brickBreaker';
 import { DomDestroyerMode } from './games/domDestroyer';
 
-const STORAGE_KEY = 'chrono_musee_2046_restored_v1';
+const STORAGE_KEY = 'chrono_musee_2046_restored_v2';
 
 // ── DOM References ────────────────────────────────────────────────────────────
 const canvas = document.getElementById('museum-canvas') as HTMLCanvasElement;
@@ -35,11 +42,17 @@ const memoryFillEl = document.getElementById('memory-fill') as HTMLElement;
 const roomDotEl = document.getElementById('room-dot') as HTMLElement;
 const roomEraEl = document.getElementById('room-era')!;
 const roomNameEl = document.getElementById('room-name')!;
+const btnCycleEphemere = document.getElementById('btn-cycle-ephemere') as HTMLButtonElement;
+
+const guideTitleEl = document.getElementById('guide-title')!;
+const guideStepBadge = document.getElementById('guide-step-badge')!;
 const guideTextEl = document.getElementById('guide-text')!;
+const guidePrevBtn = document.getElementById('guide-prev') as HTMLButtonElement;
 const guideNextBtn = document.getElementById('guide-next') as HTMLButtonElement;
+const guideSpeakBtn = document.getElementById('guide-speak') as HTMLButtonElement;
 const guideAvatarCanvas = document.getElementById('guide-avatar-canvas') as HTMLCanvasElement;
 
-// Draw Linus Torvalds 16-bit portrait into the RPG dialog box
+// Draw Linus Torvalds 16-bit portrait into RPG dialog box
 {
   const gctx = guideAvatarCanvas.getContext('2d');
   if (gctx) {
@@ -67,10 +80,12 @@ const btnStartTour = document.getElementById('btn-start-tour')!;
 const exhibitModal = document.getElementById('exhibit-modal')!;
 const exhibitClose = document.getElementById('exhibit-close')!;
 const exhibitArtCanvas = document.getElementById('exhibit-art-canvas') as HTMLCanvasElement;
+const exhibitInv = document.getElementById('exhibit-inv')!;
 const exhibitTag = document.getElementById('exhibit-tag')!;
 const exhibitYear = document.getElementById('exhibit-year')!;
 const exhibitTitle = document.getElementById('exhibit-title')!;
 const exhibitSubtitle = document.getElementById('exhibit-subtitle')!;
+const exhibitMaterials = document.getElementById('exhibit-materials')!;
 const exhibitStory = document.getElementById('exhibit-story')!;
 const exhibitOrigin = document.getElementById('exhibit-origin')!;
 const exhibitImpact = document.getElementById('exhibit-impact')!;
@@ -93,10 +108,18 @@ const brkOvText = document.getElementById('brk-ov-text')!;
 const brkOvPrimary = document.getElementById('brk-ov-primary')!;
 const brkOvRetry = document.getElementById('brk-ov-retry')!;
 
+// Tours & Ephemeral Exhibitions modal
+const toursModal = document.getElementById('tours-modal')!;
+const toursClose = document.getElementById('tours-close')!;
+const toursListEl = document.getElementById('tours-list')!;
+const seasonsListEl = document.getElementById('seasons-list')!;
+
 // Catalog modal
 const catalogModal = document.getElementById('catalog-modal')!;
 const catalogClose = document.getElementById('catalog-close')!;
 const catalogGrid = document.getElementById('catalog-grid')!;
+const btnResetProgress = document.getElementById('btn-reset-progress')!;
+const filterTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-tab'));
 
 // DOM Destroyer mode
 const domDestroyCanvas = document.getElementById('dom-destroy-canvas') as HTMLCanvasElement;
@@ -106,10 +129,11 @@ const domScoreEl = document.getElementById('dom-score')!;
 const domLastHitEl = document.getElementById('dom-last-hit')!;
 const btnRepairSite = document.getElementById('btn-repair-site')!;
 
-// Wing switcher buttons
 const wingButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.wing-pill'));
 
 // ── State ─────────────────────────────────────────────────────────────────────
+let activeSeason: EphemeralSeasonId = 'lowtech';
+let activeExhibits: Exhibit[] = getActiveExhibits(activeSeason);
 const restoredIds = loadRestoredIds();
 const hallSpawn = getWingById('hall').spawn;
 
@@ -130,11 +154,55 @@ const bot: BotState = {
   y: hallSpawn.y - 0.8,
 };
 
+// Realistic ambient museum visitors strolling quietly between galleries
+const npcs: NpcVisitor[] = [
+  {
+    x: 10.6,
+    y: 11.2,
+    variant: 0,
+    waypoints: [
+      { x: 10.4, y: 10.5 },
+      { x: 11.4, y: 13.8 },
+      { x: 14.3, y: 13.6 },
+      { x: 14.2, y: 11.4 },
+    ],
+    wpIndex: 1,
+    pauseTimer: 2.2,
+    facingX: 1,
+  },
+  {
+    x: 5.2,
+    y: 10.2,
+    variant: 1,
+    waypoints: [
+      { x: 3.7, y: 9.5 },
+      { x: 2.4, y: 13.0 },
+      { x: 5.4, y: 14.2 },
+    ],
+    wpIndex: 0,
+    pauseTimer: 1.8,
+    facingX: -1,
+  },
+  {
+    x: 11.4,
+    y: 3.1,
+    variant: 0,
+    waypoints: [
+      { x: 10.8, y: 2.5 },
+      { x: 14.3, y: 2.5 },
+      { x: 12.6, y: 5.8 },
+    ],
+    wpIndex: 1,
+    pauseTimer: 2.6,
+    facingX: 1,
+  },
+];
+
 const startIso = isoWorldOrigin(player.x, player.y);
 const camera: Camera = {
   x: startIso.ix,
   y: startIso.iy,
-  zoom: 1.08,
+  zoom: 1.05,
 };
 
 const keys = new Set<string>();
@@ -144,7 +212,10 @@ let nearbyExhibit: Exhibit | null = null;
 let hoveredExhibit: Exhibit | null = null;
 let pendingClickExhibit: Exhibit | null = null;
 let guidedExhibit: Exhibit | null = null;
+let activeTour: GuidedTourDef | null = null;
+let activeTourIndex = 0;
 let activeExhibit: Exhibit | null = null;
+let activeCatalogFilter: 'all' | ExhibitionType = 'all';
 let currentWing: WingId = 'hall';
 let highContrast = false;
 let stepSoundCooldown = 0;
@@ -161,7 +232,7 @@ const domDestroyer = new DomDestroyerMode(domDestroyCanvas, {
 
 function loadRestoredIds(): Set<string> {
   const base = new Set<string>(
-    EXHIBITS.filter((e) => e.initiallyRestored).map((e) => e.id)
+    ALL_EXHIBITS.filter((e) => e.initiallyRestored).map((e) => e.id)
   );
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -189,29 +260,66 @@ function anyModalOpen(): boolean {
     !exhibitModal.classList.contains('hidden') ||
     !breakerModal.classList.contains('hidden') ||
     !catalogModal.classList.contains('hidden') ||
+    !toursModal.classList.contains('hidden') ||
     domDestroyer.isActive()
   );
 }
 
 // ── UI Updates ────────────────────────────────────────────────────────────────
 function updateMemoryHud() {
-  const count = restoredIds.size;
-  const total = EXHIBITS.length;
+  const count = activeExhibits.filter((e) => restoredIds.has(e.id)).length;
+  const total = activeExhibits.length;
   memoryCountEl.textContent = `${count} / ${total}`;
-  memoryFillEl.style.width = `${Math.round((count / total) * 100)}%`;
+  memoryFillEl.style.width = `${Math.round((count / Math.max(1, total)) * 100)}%`;
+}
+
+function syncRoomBanner(wingId: WingId) {
+  const wing = getWingById(wingId);
+  roomDotEl.style.background = wing.accent;
+  roomDotEl.style.boxShadow = `0 0 8px ${wing.accent}`;
+  if (wingId === 'ephemere') {
+    const seasonDef = EPHEMERAL_SEASONS.find((s) => s.id === activeSeason) ?? EPHEMERAL_SEASONS[0];
+    roomEraEl.textContent = seasonDef.dates;
+    roomNameEl.textContent = `Pavillon Éphémère : ${seasonDef.title}`;
+    btnCycleEphemere.classList.remove('hidden');
+  } else {
+    roomEraEl.textContent = wing.era;
+    roomNameEl.textContent = wing.name;
+    btnCycleEphemere.classList.add('hidden');
+  }
+  wingButtons.forEach((b) => {
+    b.classList.toggle('active', b.dataset.wing === wingId);
+  });
 }
 
 function updateWingHud(wingId: WingId) {
   if (currentWing === wingId) return;
   currentWing = wingId;
-  const wing = getWingById(wingId);
-  roomDotEl.style.background = wing.accent;
-  roomDotEl.style.boxShadow = `0 0 10px ${wing.accent}`;
-  roomEraEl.textContent = wing.era;
-  roomNameEl.textContent = wing.name;
-  wingButtons.forEach((b) => {
-    b.classList.toggle('active', b.dataset.wing === wingId);
-  });
+  syncRoomBanner(wingId);
+}
+
+function setEphemeralSeason(season: EphemeralSeasonId, announce = true) {
+  activeSeason = season;
+  activeExhibits = getActiveExhibits(activeSeason);
+  updateMemoryHud();
+  syncRoomBanner(currentWing);
+
+  // Update the ephemeral guided tour's exhibits dynamically to match active season
+  const ephTour = GUIDED_TOURS.find((t) => t.id === 'ephemere');
+  if (ephTour) {
+    ephTour.requiredSeason = season;
+    ephTour.exhibitIds = activeExhibits
+      .filter((e) => e.wing === 'ephemere')
+      .map((e) => e.id);
+  }
+
+  const seasonDef = EPHEMERAL_SEASONS.find((s) => s.id === season)!;
+  if (announce) {
+    spawnWorldSparks(12.8, 21.8, '#c084fc', 30);
+    guideTitleEl.textContent = 'Linus Torvalds · Pavillon Éphémère';
+    guideTextEl.textContent = `Exposition temporaire installée : « ${seasonDef.title} ». Rendez-vous au Pavillon Sud pour découvrir les 3 nouvelles pièces !`;
+    sound.powerup();
+  }
 }
 
 function spawnWorldSparks(wx: number, wy: number, color: string, count = 26) {
@@ -232,7 +340,7 @@ function spawnWorldSparks(wx: number, wy: number, color: string, count = 26) {
   }
 }
 
-function teleportTo(wx: number, wy: number, accent = '#38bdf8') {
+function teleportTo(wx: number, wy: number, accent = '#63c5ea') {
   player.x = wx;
   player.y = wy;
   player.targetX = null;
@@ -244,7 +352,7 @@ function teleportTo(wx: number, wy: number, accent = '#38bdf8') {
 }
 
 function teleportNearExhibit(ex: Exhibit) {
-  if (isWalkable(ex.viewX, ex.viewY)) {
+  if (isWalkable(ex.viewX, ex.viewY, activeSeason)) {
     teleportTo(ex.viewX, ex.viewY, ex.accent);
     return;
   }
@@ -252,38 +360,95 @@ function teleportNearExhibit(ex: Exhibit) {
   teleportTo(wing.spawn.x, wing.spawn.y, wing.accent);
 }
 
-// ── Guided Tour (Linus Torvalds) ──────────────────────────────────────────────
-function advanceGuidedTour(teleportIfFar = false) {
-  // Prefer next corrupted exhibit, else cycle through all exhibits
-  const corrupted = EXHIBITS.filter((e) => !restoredIds.has(e.id));
-  let target: Exhibit;
-  if (corrupted.length > 0) {
-    const idx = guidedExhibit
-      ? corrupted.findIndex((e) => e.id === guidedExhibit?.id)
-      : -1;
-    target = corrupted[(idx + 1) % corrupted.length];
-  } else {
-    const idx = guidedExhibit
-      ? EXHIBITS.findIndex((e) => e.id === guidedExhibit?.id)
-      : -1;
-    target = EXHIBITS[(idx + 1) % EXHIBITS.length];
+// ── Realistic Curated Guided Tours (Linus Torvalds) ───────────────────────────
+function startGuidedTour(tour: GuidedTourDef) {
+  if (tour.requiredSeason && tour.requiredSeason !== activeSeason) {
+    setEphemeralSeason(tour.requiredSeason, false);
   }
+  activeTour = tour;
+  activeTourIndex = 0;
+  closeToursModal();
+  goToTourStep(0, true);
+}
+
+function goToTourStep(index: number, teleport = true) {
+  if (!activeTour) {
+    // Fallback quick step when no named tour is active
+    const corrupted = activeExhibits.filter((e) => !restoredIds.has(e.id));
+    const list = corrupted.length > 0 ? corrupted : activeExhibits;
+    const curIdx = guidedExhibit ? list.findIndex((e) => e.id === guidedExhibit?.id) : -1;
+    const target = list[(curIdx + 1) % list.length];
+    guidedExhibit = target;
+    guideTitleEl.textContent = `Linus Torvalds · ${getWingById(target.wing).shortName}`;
+    guideStepBadge.classList.add('hidden');
+    guidePrevBtn.classList.add('hidden');
+    guideTextEl.textContent = `${target.title} (${target.year}) — ${target.guideNote}`;
+    if (teleport) teleportNearExhibit(target);
+    return;
+  }
+
+  const total = activeTour.exhibitIds.length;
+  activeTourIndex = ((index % total) + total) % total;
+  const targetId = activeTour.exhibitIds[activeTourIndex];
+  const target = activeExhibits.find((e) => e.id === targetId);
+  if (!target) return;
 
   guidedExhibit = target;
-  const wing = getWingById(target.wing);
-  const isRestored = restoredIds.has(target.id);
+  guideTitleEl.textContent = `Linus Torvalds · ${activeTour.name}`;
+  guideStepBadge.textContent = `Étape ${activeTourIndex + 1}/${total}`;
+  guideStepBadge.classList.remove('hidden');
+  guidePrevBtn.classList.remove('hidden');
 
-  guideTextEl.textContent = isRestored
-    ? `Direction « ${target.title} » (${wing.shortName}). Toutes les œuvres sont restaurées — profitez de la visite !`
-    : `Cap sur « ${target.title} » (${target.year}, ${wing.shortName}) ! Suivez le tracé doré et cassez les blocs d'oubli.`;
+  const statusSuffix = restoredIds.has(target.id)
+    ? ' (Archive restaurée — appuyez sur E pour lire le cartel)'
+    : ' (Archive corrompue — appuyez sur E pour lancer le Casse-Souvenir)';
+  guideTextEl.textContent = `${target.guideNote}${statusSuffix}`;
 
-  if (teleportIfFar) {
-    const d = Math.hypot(player.x - target.x, player.y - target.y);
-    if (d > 4.5) {
-      teleportNearExhibit(target);
-    }
+  if (teleport) {
+    teleportNearExhibit(target);
   }
+}
+
+function openToursModal() {
   sound.click();
+  toursListEl.innerHTML = '';
+  for (const tour of GUIDED_TOURS) {
+    const btn = document.createElement('button');
+    btn.className = `tour-option ${activeTour?.id === tour.id ? 'active' : ''}`;
+    btn.innerHTML = `
+      <div class="tour-name">${tour.name}</div>
+      <div class="tour-meta">${tour.duration}</div>
+      <div class="tour-desc">${tour.description}</div>
+    `;
+    btn.addEventListener('click', () => startGuidedTour(tour));
+    toursListEl.appendChild(btn);
+  }
+
+  seasonsListEl.innerHTML = '';
+  for (const s of EPHEMERAL_SEASONS) {
+    const btn = document.createElement('button');
+    const isCurrent = s.id === activeSeason;
+    btn.className = `season-option ${isCurrent ? 'active' : ''}`;
+    btn.innerHTML = `
+      <div class="tour-name">${s.title}</div>
+      <div class="tour-meta">${isCurrent ? 'ACTUELLEMENT EXPOSÉE · ' : ''}${s.dates}</div>
+      <div class="tour-desc">${s.subtitle}</div>
+    `;
+    btn.addEventListener('click', () => {
+      setEphemeralSeason(s.id, true);
+      closeToursModal();
+      const ephWing = getWingById('ephemere');
+      teleportTo(ephWing.spawn.x, ephWing.spawn.y, ephWing.accent);
+      updateWingHud('ephemere');
+    });
+    seasonsListEl.appendChild(btn);
+  }
+
+  toursModal.classList.remove('hidden');
+}
+
+function closeToursModal() {
+  toursModal.classList.add('hidden');
 }
 
 // ── Exhibit & Brick-Breaker Modals ────────────────────────────────────────────
@@ -315,10 +480,12 @@ function openExhibitModal(ex: Exhibit) {
     }
   }
 
+  exhibitInv.textContent = ex.inventoryNo;
   exhibitTag.textContent = ex.category;
   exhibitYear.textContent = ex.year;
   exhibitTitle.textContent = ex.title;
   exhibitSubtitle.textContent = ex.subtitle;
+  exhibitMaterials.textContent = ex.materials;
   exhibitStory.textContent = ex.story;
   exhibitOrigin.textContent = ex.origin;
   exhibitImpact.textContent = ex.impact;
@@ -346,6 +513,7 @@ function openBreakerModal(ex: Exhibit) {
   activeExhibit = ex;
   closeExhibitModal();
   closeCatalogModal();
+  closeToursModal();
   breakerOverlay.classList.add('hidden');
   breakerTitle.textContent = `Restaurer : ${ex.title} (${ex.year})`;
   breakerModal.classList.remove('hidden');
@@ -368,21 +536,20 @@ function openBreakerModal(ex: Exhibit) {
       updateMemoryHud();
       spawnWorldSparks(ex.x, ex.y, ex.accent, 42);
 
-      brkOvTitle.textContent = 'Souvenir restauré !';
+      brkOvTitle.textContent = 'Archive restaurée !';
       brkOvText.textContent = wasNew
-        ? `Bravo ! Vous avez défragmenté « ${ex.title} » (score : ${score}) et sauvegardé ce souvenir de ${ex.year} dans le musée !`
-        : `Super partie (score : ${score}) ! Le souvenir « ${ex.title} » est intact dans le musée.`;
-      brkOvPrimary.textContent = "Découvrir l'œuvre >";
+        ? `Bravo ! Vous avez défragmenté « ${ex.title} » (${ex.inventoryNo}, score : ${score}) et restauré cette pièce de ${ex.year}.`
+        : `Super partie (score : ${score}) ! La pièce « ${ex.title} » est intacte dans le musée.`;
+      brkOvPrimary.textContent = "Consulter le cartel >";
       brkOvRetry.classList.add('hidden');
       breakerOverlay.classList.remove('hidden');
 
-      if (restoredIds.size === EXHIBITS.length) {
+      const restoredActive = activeExhibits.filter((e) => restoredIds.has(e.id)).length;
+      if (restoredActive === activeExhibits.length) {
         guideTextEl.textContent =
-          'Commit propre ! Les 10 réussites de 2006–2046 sont restaurées. Essayez le bouton CASSE-SITE pour démolir toute l\'interface !';
+          "Commit propre ! Toutes les archives exposées (2026–2046) sont restaurées. Changez l'exposition éphémère ou testez le mode CASSE-SITE !";
       } else {
-        guideTextEl.textContent = `Patch appliqué sur « ${ex.title} » ! Plus que ${
-          EXHIBITS.length - restoredIds.size
-        } œuvres à restaurer.`;
+        guideTextEl.textContent = `Archive ${ex.inventoryNo} restaurée ! ${ex.guideNote}`;
       }
     },
     onGameOver: (score) => {
@@ -405,10 +572,21 @@ function closeBreakerModal() {
   breakerModal.classList.add('hidden');
 }
 
-// ── Accessible Catalog Modal ──────────────────────────────────────────────────
-function openCatalogModal() {
+// ── Filterable Accessible Catalog Modal ───────────────────────────────────────
+function renderCatalogGrid() {
   catalogGrid.innerHTML = '';
-  for (const ex of EXHIBITS) {
+  const list =
+    activeCatalogFilter === 'all'
+      ? activeExhibits
+      : activeExhibits.filter((e) => e.exhibitionType === activeCatalogFilter);
+
+  const typeLabels: Record<ExhibitionType, string> = {
+    permanente: 'PERMANENTE',
+    insolite: 'INSOLITE',
+    ephemere: 'ÉPHÉMÈRE',
+  };
+
+  for (const ex of list) {
     const ok = restoredIds.has(ex.id);
     const wing = getWingById(ex.wing);
     const btn = document.createElement('button');
@@ -447,9 +625,24 @@ function openCatalogModal() {
     meta.className = 'cat-meta';
     meta.textContent = `${ex.year} · ${wing.shortName}`;
 
+    const badges = document.createElement('div');
+    badges.className = 'cat-badge-row';
+
+    const inv = document.createElement('span');
+    inv.className = 'cat-type-badge';
+    inv.textContent = ex.inventoryNo;
+
+    const typ = document.createElement('span');
+    typ.className = `cat-type-badge ${ex.exhibitionType}`;
+    typ.textContent = typeLabels[ex.exhibitionType];
+
+    badges.appendChild(inv);
+    badges.appendChild(typ);
+
     btn.appendChild(top);
     btn.appendChild(title);
     btn.appendChild(meta);
+    btn.appendChild(badges);
 
     btn.addEventListener('click', () => {
       closeCatalogModal();
@@ -458,6 +651,10 @@ function openCatalogModal() {
     });
     catalogGrid.appendChild(btn);
   }
+}
+
+function openCatalogModal() {
+  renderCatalogGrid();
   catalogModal.classList.remove('hidden');
   sound.click();
 }
@@ -472,6 +669,7 @@ function launchDomDestroyer() {
   closeExhibitModal();
   closeBreakerModal();
   closeCatalogModal();
+  closeToursModal();
   domDestroyHud.classList.remove('hidden');
   domDestroyer.start();
 }
@@ -490,13 +688,47 @@ btnStartMuseum.addEventListener('click', () => {
 
 btnStartTour.addEventListener('click', () => {
   introModal.classList.add('hidden');
-  advanceGuidedTour(false);
-  canvas.focus();
+  openToursModal();
 });
 
-btnTour.addEventListener('click', () => advanceGuidedTour(true));
-guideNextBtn.addEventListener('click', () => advanceGuidedTour(true));
+btnTour.addEventListener('click', openToursModal);
+toursClose.addEventListener('click', closeToursModal);
+
+guidePrevBtn.addEventListener('click', () => {
+  if (activeTour) goToTourStep(activeTourIndex - 1, true);
+});
+guideNextBtn.addEventListener('click', () => {
+  goToTourStep(activeTour ? activeTourIndex + 1 : 0, true);
+});
+guideSpeakBtn.addEventListener('click', () => {
+  sound.speak(guideTextEl.textContent || '');
+});
+
+btnCycleEphemere.addEventListener('click', () => {
+  const next: EphemeralSeasonId = activeSeason === 'lowtech' ? 'labo' : 'lowtech';
+  setEphemeralSeason(next, true);
+});
+
 btnCatalog.addEventListener('click', openCatalogModal);
+catalogClose.addEventListener('click', closeCatalogModal);
+
+filterTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    activeCatalogFilter = (tab.dataset.filter as 'all' | ExhibitionType) || 'all';
+    filterTabs.forEach((t) => t.classList.toggle('active', t === tab));
+    renderCatalogGrid();
+    sound.click();
+  });
+});
+
+btnResetProgress.addEventListener('click', () => {
+  restoredIds.clear();
+  ALL_EXHIBITS.filter((e) => e.initiallyRestored).forEach((e) => restoredIds.add(e.id));
+  saveRestoredIds();
+  updateMemoryHud();
+  renderCatalogGrid();
+  sound.repair();
+});
 
 btnA11y.addEventListener('click', () => {
   highContrast = !highContrast;
@@ -530,7 +762,7 @@ interactBtn.addEventListener('click', () => {
 exhibitClose.addEventListener('click', closeExhibitModal);
 btnSpeak.addEventListener('click', () => {
   if (!activeExhibit) return;
-  const text = `${activeExhibit.title}, ${activeExhibit.year}. ${activeExhibit.subtitle}. ${activeExhibit.story} Impact en 2046 : ${activeExhibit.impact}`;
+  const text = `${activeExhibit.title}, ${activeExhibit.year}. ${activeExhibit.subtitle}. ${activeExhibit.story} Impact vérifié en 2046 : ${activeExhibit.impact}`;
   sound.speak(text);
 });
 btnReplayBreaker.addEventListener('click', () => {
@@ -538,13 +770,13 @@ btnReplayBreaker.addEventListener('click', () => {
 });
 btnNextExhibit.addEventListener('click', () => {
   closeExhibitModal();
-  advanceGuidedTour(true);
+  goToTourStep(activeTour ? activeTourIndex + 1 : 0, true);
 });
 
 breakerClose.addEventListener('click', closeBreakerModal);
 brkOvPrimary.addEventListener('click', () => {
   if (!activeExhibit) return;
-  if (restoredIds.has(activeExhibit.id) && brkOvPrimary.textContent?.includes('Découvrir')) {
+  if (restoredIds.has(activeExhibit.id) && brkOvPrimary.textContent?.includes('cartel')) {
     closeBreakerModal();
     openExhibitModal(activeExhibit);
   } else if (activeBreaker) {
@@ -559,11 +791,8 @@ brkOvRetry.addEventListener('click', () => {
   }
 });
 
-catalogClose.addEventListener('click', closeCatalogModal);
-
 // Keyboard navigation
 window.addEventListener('keydown', (e) => {
-  // Ctrl+Z repairs the site in Casse-Site Total mode!
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && domDestroyer.isActive()) {
     e.preventDefault();
     repairSiteFromDestroyer();
@@ -587,6 +816,10 @@ window.addEventListener('keydown', (e) => {
       closeCatalogModal();
       return;
     }
+    if (!toursModal.classList.contains('hidden')) {
+      closeToursModal();
+      return;
+    }
     if (!introModal.classList.contains('hidden')) {
       introModal.classList.add('hidden');
       return;
@@ -608,11 +841,11 @@ window.addEventListener('keyup', (e) => {
   keys.delete(e.key.toLowerCase());
 });
 
-// Canvas mouse click (walk to floor OR click a wall painting / pedestal exhibit!)
+// Canvas mouse click (walk to floor OR click a wall painting / pedestal exhibit)
 function findExhibitAtScreen(sx: number, sy: number): Exhibit | null {
   let best: Exhibit | null = null;
   let bestDist = 58;
-  for (const ex of EXHIBITS) {
+  for (const ex of activeExhibits) {
     const zOff = ex.display === 'pedestal' ? 40 : 48;
     const xOff = ex.display === 'wall-ne' ? 0.35 : ex.display === 'wall-nw' ? -0.35 : 0;
     const pos = worldToScreen(ex.x + xOff, ex.y, camera, canvas.width, canvas.height, zOff);
@@ -653,7 +886,7 @@ canvas.addEventListener('mousedown', (e) => {
 
   const { wx, wy } = screenToWorld(sx, sy, camera, canvas.width, canvas.height);
   pendingClickExhibit = null;
-  if (isWalkable(wx, wy)) {
+  if (isWalkable(wx, wy, activeSeason)) {
     player.targetX = wx;
     player.targetY = wy;
   }
@@ -665,7 +898,7 @@ canvas.addEventListener(
     if (anyModalOpen()) return;
     e.preventDefault();
     const factor = e.deltaY > 0 ? 0.92 : 1.08;
-    camera.zoom = Math.max(0.7, Math.min(1.55, camera.zoom * factor));
+    camera.zoom = Math.max(0.68, Math.min(1.55, camera.zoom * factor));
   },
   { passive: false }
 );
@@ -677,16 +910,36 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// Initial HUD sync
 updateMemoryHud();
-const initWing = getWingById('hall');
-roomDotEl.style.background = initWing.accent;
-roomEraEl.textContent = initWing.era;
-roomNameEl.textContent = initWing.name;
+syncRoomBanner('hall');
 
 // ── Main Museum 60fps Game Loop ───────────────────────────────────────────────
 let lastFrame = performance.now();
 let elapsed = 0;
+
+function updateNpcs(dt: number) {
+  for (const npc of npcs) {
+    if (npc.pauseTimer > 0) {
+      npc.pauseTimer -= dt;
+      continue;
+    }
+    const wp = npc.waypoints[npc.wpIndex];
+    const dx = wp.x - npc.x;
+    const dy = wp.y - npc.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.15) {
+      npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+      npc.pauseTimer = 2.0 + Math.random() * 2.2;
+    } else {
+      const sp = 1.15;
+      const vx = (dx / dist) * sp;
+      const vy = (dy / dist) * sp;
+      npc.x += vx * dt;
+      npc.y += vy * dt;
+      npc.facingX = vx - vy;
+    }
+  }
+}
 
 function tick(now: number) {
   const dt = Math.min(0.04, (now - lastFrame) / 1000);
@@ -696,19 +949,18 @@ function tick(now: number) {
   if (!anyModalOpen()) {
     updateMovement(dt);
   }
+  updateNpcs(dt);
 
-  // Smooth camera follow
   const pIso = isoWorldOrigin(player.x, player.y);
   const lerp = 1 - Math.exp(-7 * dt);
   camera.x += (pIso.ix - camera.x) * lerp;
   camera.y += (pIso.iy - camera.y) * lerp;
 
-  // Update guide bot smoothly orbiting player or beckoning toward guidedExhibit
-  let botGoalX = player.x - 0.95 + Math.cos(elapsed * 1.4) * 0.25;
-  let botGoalY = player.y - 0.85 + Math.sin(elapsed * 1.4) * 0.25;
+  let botGoalX = player.x - 0.95 + Math.cos(elapsed * 1.4) * 0.2;
+  let botGoalY = player.y - 0.85 + Math.sin(elapsed * 1.4) * 0.2;
   if (guidedExhibit) {
-    const dx = guidedExhibit.x - player.x;
-    const dy = guidedExhibit.y - player.y;
+    const dx = guidedExhibit.viewX - player.x;
+    const dy = guidedExhibit.viewY - player.y;
     const d = Math.hypot(dx, dy);
     if (d > 1.8) {
       botGoalX = player.x + (dx / d) * 1.35;
@@ -719,7 +971,6 @@ function tick(now: number) {
   bot.x += (botGoalX - bot.x) * botLerp;
   bot.y += (botGoalY - bot.y) * botLerp;
 
-  // Update celebration sparks
   for (let i = sparks.length - 1; i >= 0; i--) {
     const sp = sparks[i];
     sp.wx += sp.vx * dt;
@@ -730,10 +981,9 @@ function tick(now: number) {
     if (sp.life <= 0) sparks.splice(i, 1);
   }
 
-  // Detect nearest exhibit (measuring from its standing view point so wall paintings feel natural!)
   let closest: Exhibit | null = null;
   let bestD = 1.65;
-  for (const ex of EXHIBITS) {
+  for (const ex of activeExhibits) {
     const d = Math.hypot(player.x - ex.viewX, player.y - ex.viewY);
     if (d < bestD) {
       bestD = d;
@@ -746,7 +996,7 @@ function tick(now: number) {
     interactPrompt.classList.remove('hidden');
     const isRestored = restoredIds.has(nearbyExhibit.id);
     interactLabel.textContent = isRestored
-      ? `Découvrir : ${nearbyExhibit.title}`
+      ? `Lire le cartel : ${nearbyExhibit.title}`
       : `[404] Casser les blocs : ${nearbyExhibit.title}`;
   } else {
     interactPrompt.classList.add('hidden');
@@ -757,6 +1007,8 @@ function tick(now: number) {
   renderMuseum(ctx, canvas.width, canvas.height, {
     player,
     bot,
+    npcs,
+    activeExhibits,
     camera,
     restoredIds,
     nearbyExhibit,
@@ -771,8 +1023,6 @@ function tick(now: number) {
 }
 
 function updateMovement(dt: number) {
-  // Screen-aligned isometric inputs:
-  // Screen Up = (-1, -1), Screen Down = (+1, +1), Screen Right = (+1, -1), Screen Left = (-1, +1)
   let screenX = 0;
   let screenY = 0;
   if (keys.has('arrowup') || keys.has('z') || keys.has('w')) screenY -= 1;
@@ -785,7 +1035,6 @@ function updateMovement(dt: number) {
   const speed = 5.4;
 
   if (screenX !== 0 || screenY !== 0) {
-    // Cancel click-to-walk on manual keyboard movement
     player.targetX = null;
     player.targetY = null;
     pendingClickExhibit = null;
@@ -823,18 +1072,17 @@ function updateMovement(dt: number) {
     const ny = player.y + moveY * dt;
     let moved = false;
 
-    if (isWalkable(nx, ny)) {
+    if (isWalkable(nx, ny, activeSeason)) {
       player.x = nx;
       player.y = ny;
       moved = true;
-    } else if (isWalkable(nx, player.y)) {
+    } else if (isWalkable(nx, player.y, activeSeason)) {
       player.x = nx;
       moved = true;
-    } else if (isWalkable(player.x, ny)) {
+    } else if (isWalkable(player.x, ny, activeSeason)) {
       player.y = ny;
       moved = true;
     } else if (player.targetX !== null) {
-      // Blocked along straight click path -> stop gracefully
       player.targetX = null;
       player.targetY = null;
       if (
@@ -849,7 +1097,6 @@ function updateMovement(dt: number) {
 
     if (moved) {
       player.walkPhase += dt;
-      // Convert world velocity to screen horizontal facing for eye direction
       player.facingX = moveX - moveY;
       player.facingY = moveX + moveY;
       stepSoundCooldown -= dt;

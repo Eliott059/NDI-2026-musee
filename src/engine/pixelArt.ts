@@ -1,42 +1,42 @@
-import { Exhibit } from '../data/museumData';
+import { ArtifactKind } from '../data/museumData';
 
 /**
- * Hand-crafted 16-bit pixel-art sprites & miniature museum paintings
- * rendered on offscreen pixel canvases and blitted crisp (imageSmoothingEnabled = false).
+ * Hand-crafted 16-bit pixel-art sprites, miniature museum paintings,
+ * Linus Torvalds curator sprite/portrait, and museum visitor NPCs.
  */
 
 type PixelGrid = string[];
 
 const PALETTE: Record<string, string> = {
   '.': '',
-  k: '#16131c', // dark ink outline
-  w: '#f7f3e6', // warm cream white
-  s: '#cbd5e1', // light silver
-  g: '#e8b04b', // museum gold
-  G: '#b87d24', // dark gold
-  r: '#c83e4d', // velvet red
-  R: '#8a2230', // dark velvet red
-  b: '#3b6ea5', // retro cobalt blue
-  B: '#1e3557', // deep navy
-  c: '#63c5ea', // bright retro cyan
-  e: '#4ba363', // emerald green
-  E: '#2a6642', // forest green
-  l: '#9ad663', // bright lime leaf
-  o: '#e07a3d', // warm terracotta orange
-  y: '#f5d76e', // sunny yellow
-  p: '#9b6bc7', // retro violet
-  P: '#5a3880', // deep purple
-  m: '#d9468f', // glitch magenta
-  n: '#8c5a3c', // warm wood brown
-  N: '#593622', // dark wood
-  f: '#f2c9a0', // skin tone
-  h: '#423026', // hair brown
-  t: '#3caea3', // teal
-  d: '#6b7280', // stone gray
-  D: '#3f4754', // dark stone
+  k: '#16131c',
+  w: '#f7f3e6',
+  s: '#cbd5e1',
+  g: '#e8b04b',
+  G: '#b87d24',
+  r: '#c83e4d',
+  R: '#8a2230',
+  b: '#3b6ea5',
+  B: '#1e3557',
+  c: '#63c5ea',
+  e: '#4ba363',
+  E: '#2a6642',
+  l: '#9ad663',
+  o: '#e07a3d',
+  y: '#f5d76e',
+  p: '#9b6bc7',
+  P: '#5a3880',
+  m: '#d9468f',
+  n: '#8c5a3c',
+  N: '#593622',
+  f: '#f2c9a0',
+  h: '#423026',
+  t: '#3caea3',
+  d: '#6b7280',
+  D: '#3f4754',
 };
 
-const PAINTING_CACHE = new Map<string, HTMLCanvasElement>();
+const SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
 
 function buildPixelCanvas(grid: PixelGrid, pixelSize = 2): HTMLCanvasElement {
   const h = grid.length;
@@ -59,22 +59,22 @@ function buildPixelCanvas(grid: PixelGrid, pixelSize = 2): HTMLCanvasElement {
 }
 
 /** 16x12 miniature 16-bit museum paintings for wall exhibits */
-const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
-  moon: [
+const PAINTINGS: Record<ArtifactKind, PixelGrid> = {
+  reparabilite: [
     'BBBBBBBBBBBBBBBB',
-    'BB.y..BBByyyBBBB',
-    'BBBBBBBBByyBBBBB',
-    'B.y.BBBBBByyBBBB',
-    'BBBBBBBBBBByyBBB',
-    'BBBBBBBBByyyBBBB',
-    'BBBBB.y.BBBBBBBB',
-    'BBkkBBBBBBBBkkBB',
-    'BkcckBBBBBBkcckB',
-    'BkkkkBkkkkBkkkkB',
-    'NNNNNNNNNNNNNNNN',
-    'nnnnnnnnnnnnnnnn',
+    'BBggggggggggggBB',
+    'BBgwwwwwwwwwwgBB',
+    'BBgwsswggwbbwgBB',
+    'BBgwswwggwbwwgBB',
+    'BBgwsswwwwbbwgBB',
+    'BBgwwwwsswwwwgBB',
+    'BBgwggwsswggwgBB',
+    'BBgwwwwsswwwwgBB',
+    'BBggggggggggggBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
   ],
-  globe: [
+  communs: [
     'BBBBBBBBBBBBBBBB',
     'BBBBBBccccBBBBBB',
     'BBBBccellcccBBBB',
@@ -116,19 +116,33 @@ const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
     'NNNNNNNNNNNNNNNN',
     'NNNNNNNNNNNNNNNN',
   ],
-  leaf: [
+  coffee: [
     'wwwwwwwwwwwwwwww',
-    'wwwwwwEEEEwwwwww',
-    'wwwwwEEllEEwwwww',
-    'wwwwEEllllEEwwww',
-    'wwwwEElEElEEwwww',
-    'wwwwwEEElEEwwwww',
-    'wwwwccCEEEwwwwww',
-    'wwwc..cEEwwggwww',
-    'wwwwccwwEwwggwww',
-    'wwwwwwwEEwwwwwww',
-    'wwwwwNNNNNNwwwww',
-    'wwwwwwNNNNwwwwww',
+    'wwNNNNNNNNNNNNww',
+    'wwNnnnnnnnnnnNww',
+    'wwNnNNnnnnNNnNww',
+    'wwNnnnnnnnnnnNww',
+    'wwNNNNNNNNNNNNww',
+    'wwggnnnnnnnnggww',
+    'wwNnnnnnnnnnnNww',
+    'wwNnNNnnnnNNnNww',
+    'wwNNNNNNNNNNNNww',
+    'wwwwwwwwwwwwwwww',
+    'dddddddddddddddd',
+  ],
+  coral: [
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBccBBccBBBBB',
+    'BBBccBBccBBccBBB',
+    'BBcBBccBBccBBcBB',
+    'BBBBcBBccBBcBBBB',
+    'BBooBBBBBBBBmmBB',
+    'BBoooBByyBBmmmBB',
+    'BBoBoBByyBBmBmBB',
+    'BBoooBByyBBmmmBB',
+    'BBBooBBByBBmmBBB',
+    'yyyyyyyyyyyyyyyy',
+    'oooooooooooooooo',
   ],
   forest: [
     'cccccccccccccccc',
@@ -143,6 +157,20 @@ const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
     'eeeeeeeeeeeeeeee',
     'EEEEEEEEEEEEEEEE',
     'NNNNNNNNNNNNNNNN',
+  ],
+  ship: [
+    'cccccccccccccccc',
+    'cccccccwwccccccc',
+    'ccccccwwwwcccccc',
+    'cccccwwwwwcccccc',
+    'ccccwwwwwwcccccc',
+    'cccwwwwwwwcccccc',
+    'cccccckkkkcccccc',
+    'BBrrrrrrrrrrrrBB',
+    'BBBrrrrrrrrrrBBB',
+    'bbbbbbbbbbbbbbbb',
+    'bbccbbccbbccbbcc',
+    'BBBBBBBBBBBBBBBB',
   ],
   sun: [
     'cccccccByccccccc',
@@ -172,6 +200,20 @@ const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
     'dddddddddddddddd',
     'EEEEEEEEEEEEEEEE',
   ],
+  battery: [
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBggggBBBBBB',
+    'BBBkkkkkkkkkkBBB',
+    'BBBkddddddddkBBB',
+    'BBBkdeeeeeedkBBB',
+    'BBBkdeyyyyedkBBB',
+    'BBBkdeeeeeedkBBB',
+    'BBBkdeeeeeedkBBB',
+    'BBBkddddddddkBBB',
+    'BBBkkkkkkkkkkBBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+  ],
   dna: [
     'BBBBBBBBBBBBBBBB',
     'BBBccBBBBBBppBBB',
@@ -184,6 +226,20 @@ const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
     'BBBBppBBBBccBBBB',
     'BBBBBppggccBBBBB',
     'BBBBBBccccBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+  ],
+  prosthetic: [
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBccBccBBBBBB',
+    'BBBBcwwcwwcBBBBB',
+    'BBBBcwwcwwcBBBBB',
+    'BBBBBcccccBBBBBB',
+    'BBBBBgwwwgBBBBBB',
+    'BBBBBgggggBBBBBB',
+    'BBBBBBsssBBBBBBB',
+    'BBBBBBsssBBBBBBB',
+    'BBBBBdddddBBBBBB',
+    'BBBBBBBBBBBBBBBB',
     'BBBBBBBBBBBBBBBB',
   ],
   book: [
@@ -200,25 +256,109 @@ const PAINTINGS: Record<Exhibit['artifactKind'], PixelGrid> = {
     'BBBNNNNNNNNNNBBB',
     'BBBBBBBBBBBBBBBB',
   ],
+  fridge: [
+    'yyyyyyyyyyyyyyyy',
+    'yyyyyoooooooyyyy',
+    'yyyyooNNNNNooyyy',
+    'yyyyoNccccNooyyy',
+    'yyyyoNcwccNooyyy',
+    'yyyyoNccccNooyyy',
+    'yyyyoNccccNooyyy',
+    'yyyyooNNNNNooyyy',
+    'yyyyyoooooooyyyy',
+    'nnnnnnnnnnnnnnnn',
+    'NNNNNNNNNNNNNNNN',
+    'NNNNNNNNNNNNNNNN',
+  ],
+  braille: [
+    'BBBBBBBBBBBBBBBB',
+    'BBddddddddddddBB',
+    'BBdwwdwwdwwdwdBB',
+    'BBdggdggdwwdgdBB',
+    'BBdwwdggdggdwdBB',
+    'BBdggdwwdwwdgdBB',
+    'BBddddddddddddBB',
+    'BBdssssssssssdBB',
+    'BBddddddddddddBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+  ],
+  bike: [
+    'wwwwwwwwwwwwwwww',
+    'wwwwwwccccwwwwww',
+    'wwwwwcwwwwcwwwww',
+    'wwwwwcwbbwcwwwww',
+    'wwwwwcwwwwcwwwww',
+    'wwwwwwccccwwwwww',
+    'wwkkkkwwwwkkkkww',
+    'wkddddkggkddddkw',
+    'wkddddkggkddddkw',
+    'wwkkkkwwwwkkkkww',
+    'dddddddddddddddd',
+    'dddddddddddddddd',
+  ],
+  ink: [
+    'wwwwwwwwwwwwwwww',
+    'wwkkkkkkkkkkkkww',
+    'wwkwwwwwwwwwwkww',
+    'wwkwkkwkkkwwkkww',
+    'wwkwkkwwkkwwkkww',
+    'wwkwwwwkkkkwwkww',
+    'wwkwkkkkkwwwwkww',
+    'wwkwwwwwwwwwwkww',
+    'wwkwkkwkkwkkwkww',
+    'wwkkkkkkkkkkkkww',
+    'wwwwwwwwwwwwwwww',
+    'dddddddddddddddd',
+  ],
+  algae: [
+    'bbbbbbbbbbbbbbbb',
+    'bbbcceeeeccbbbbb',
+    'bbcceellleecbbbb',
+    'bbcelwwlllecbbbb',
+    'bbcelwllllecbbbb',
+    'bbceelllllecbbbb',
+    'bbbcceeeeccbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbccbbccbbccbbcc',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+  ],
+  glass: [
+    'BBBBBBBBBBBBBBBB',
+    'BBccccccccccccBB',
+    'BBcwwccbbccbbcBB',
+    'BBcwccbbccbbccBB',
+    'BBccbbccbbccwcBB',
+    'BBcbbccbbccwwcBB',
+    'BBccbbccbbccwcBB',
+    'BBcbbccbbccbbcBB',
+    'BBccccccccccccBB',
+    'BBggggggggggggBB',
+    'BBBBBBBBBBBBBBBB',
+    'BBBBBBBBBBBBBBBB',
+  ],
 };
 
-/** 12x12 pixel-art sprites for center pedestal artifacts */
-const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
-  moon: [
-    '....kkkk....',
-    '..kkggggkk..',
-    '.kggyyyykk..',
-    '.kgyyykk....',
-    'kgyyyk......',
-    'kgyyyk......',
-    'kgyyyk......',
-    '.kgyyykk....',
-    '.kggyyyykk..',
-    '..kkggggkk..',
-    '....kkkk....',
+/** 12x12 pixel-art sprites for center pedestal vitrines */
+const ARTIFACT_SPRITES: Record<ArtifactKind, PixelGrid> = {
+  reparabilite: [
+    '...kkkkkk...',
+    '..kggggggk..',
+    '.kgssssssgk.',
+    '.kgsggggsgk.',
+    '..kssssssk..',
+    '....kssk....',
+    '....kssk....',
+    '....kssk....',
+    '...kggggk...',
+    '...kkkkkk...',
+    '............',
     '............',
   ],
-  globe: [
+  communs: [
     '...kkkkkk...',
     '..kccellck..',
     '.kceeeellck.',
@@ -260,18 +400,32 @@ const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
     '...kkkkkk...',
     '............',
   ],
-  leaf: [
-    '......kkkk..',
-    '....kkllllk.',
-    '...klllellk.',
-    '..klllellk..',
-    '..kllellk...',
-    '.klllelk....',
-    '.kkllek.....',
-    '...kek......',
-    '..kNNk......',
-    '..kNNk......',
-    '..kkkk......',
+  coffee: [
+    '............',
+    '..kkkkkkkk..',
+    '.kNNNNNNNNk.',
+    'kNnnnnnnnnNk',
+    'kNnNNnnNNnNk',
+    'kNnnnnnnnnNk',
+    'kNNNNNNNNNNk',
+    'kNggnnnnnnNk',
+    'kNnnnnnnnnNk',
+    '.kNNNNNNNNk.',
+    '..kkkkkkkk..',
+    '............',
+  ],
+  coral: [
+    '..kk....kk..',
+    '.kmmk..kook.',
+    '.kmmk..kook.',
+    '..kmmkkook..',
+    '..kmmkkook..',
+    '...kmmmmk...',
+    '...kmmmmk...',
+    '..kkyyyykk..',
+    '.kyyyyyyyyk.',
+    '.kkkkkkkkkk.',
+    '............',
     '............',
   ],
   forest: [
@@ -286,6 +440,20 @@ const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
     '..kkNNNNkk..',
     '.keeeeeeeeek',
     '.kkkkkkkkkkk',
+    '............',
+  ],
+  ship: [
+    '.....kk.....',
+    '....kwwk....',
+    '...kwwwk....',
+    '..kwwwwk....',
+    '.kwwwwwk....',
+    '.....kk.....',
+    '.kkkkkkkkkk.',
+    'krrrrrrrrrrk',
+    '.krrrrrrrrk.',
+    '..kkkkkkkk..',
+    '............',
     '............',
   ],
   sun: [
@@ -316,6 +484,20 @@ const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
     '............',
     '............',
   ],
+  battery: [
+    '....kkkk....',
+    '...kggggk...',
+    '..kkkkkkkk..',
+    '..kddddddk..',
+    '..kdeeeedk..',
+    '..kdeyyedk..',
+    '..kdeeeedk..',
+    '..kdeeeedk..',
+    '..kddddddk..',
+    '..kkkkkkkk..',
+    '............',
+    '............',
+  ],
   dna: [
     '..kk....kk..',
     '..kck..kpk..',
@@ -328,6 +510,20 @@ const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
     '...kckkpk...',
     '..kck..kpk..',
     '..kk....kk..',
+    '............',
+  ],
+  prosthetic: [
+    '...kk..kk...',
+    '..kcckkcck..',
+    '..kwwkkwwk..',
+    '..kcccccck..',
+    '...kggggk...',
+    '...kssssk...',
+    '...kssssk...',
+    '..kddddddk..',
+    '..kddddddk..',
+    '..kkkkkkkk..',
+    '............',
     '............',
   ],
   book: [
@@ -344,11 +540,94 @@ const ARTIFACT_SPRITES: Record<Exhibit['artifactKind'], PixelGrid> = {
     '............',
     '............',
   ],
+  fridge: [
+    '...kkkkkk...',
+    '..kooooook..',
+    '.koNNNNNNok.',
+    '.koNccccNok.',
+    '.koNcwccNok.',
+    '.koNccccNok.',
+    '.koNNNNNNok.',
+    '..kooooook..',
+    '..kNNNNNNk..',
+    '..kkkkkkkk..',
+    '............',
+    '............',
+  ],
+  braille: [
+    '............',
+    '.kkkkkkkkkk.',
+    'kddddddddddk',
+    'kdggdwwdggdk',
+    'kdwwdggdwwdk',
+    'kdggdwwdggdk',
+    'kddddddddddk',
+    'kdssssssssdk',
+    '.kkkkkkkkkk.',
+    '............',
+    '............',
+    '............',
+  ],
+  bike: [
+    '....kkkk....',
+    '...kcccck...',
+    '..kcwwwwck..',
+    '..kcwbbwck..',
+    '...kcccck...',
+    '.kkk....kkk.',
+    'kdddkggkdddk',
+    'kdddkggkdddk',
+    '.kkk....kkk.',
+    '............',
+    '............',
+    '............',
+  ],
+  ink: [
+    '....kkkk....',
+    '...kggggk...',
+    '..kkkkkkkk..',
+    '.kddddddddk.',
+    '.kdBBBBBBdk.',
+    '.kdBwwwwBdk.',
+    '.kdBBBBBBdk.',
+    '.kddddddddk.',
+    '..kkkkkkkk..',
+    '............',
+    '............',
+    '............',
+  ],
+  algae: [
+    '...kkkkkk...',
+    '..keeeeeeK..',
+    '.kelwwlllek.',
+    '.kelwllllek.',
+    '.kellllleek.',
+    '.keeeeeeeek.',
+    '..keeeeeeK..',
+    '...kkkkkk...',
+    '............',
+    '............',
+    '............',
+    '............',
+  ],
+  glass: [
+    '..kkkkkkkk..',
+    '.kcccccccck.',
+    '.kcwwccbbck.',
+    '.kcwccbbcck.',
+    '.kccbbccwck.',
+    '.kccbbccwwk.',
+    '.kcccccccck.',
+    '.kggggggggk.',
+    '..kkkkkkkk..',
+    '............',
+    '............',
+    '............',
+  ],
 };
 
 /** 12x16 16-bit retro pixel-art museum visitor (idle / walkA / walkB) */
 const PLAYER_FRAMES: PixelGrid[] = [
-  // Frame 0 (stand)
   [
     '...kkkkkk...',
     '..khhhhhhk..',
@@ -367,7 +646,6 @@ const PLAYER_FRAMES: PixelGrid[] = [
     '..kNNkkNNk..',
     '..kkkkkkkk..',
   ],
-  // Frame 1 (left step)
   [
     '...kkkkkk...',
     '..khhhhhhk..',
@@ -386,7 +664,6 @@ const PLAYER_FRAMES: PixelGrid[] = [
     '.kkk....kNNk',
     '........kkk.',
   ],
-  // Frame 2 (right step)
   [
     '...kkkkkk...',
     '..khhhhhhk..',
@@ -407,7 +684,7 @@ const PLAYER_FRAMES: PixelGrid[] = [
   ],
 ];
 
-/** 12x16 16-bit pixel-art Linus Torvalds museum guide (glasses, warm brown hair, penguin-badge sweater) */
+/** 12x16 16-bit pixel-art Linus Torvalds museum guide */
 const LINUS_GRID: PixelGrid = [
   '...kkkkkk...',
   '..knnnnnnk..',
@@ -427,7 +704,7 @@ const LINUS_GRID: PixelGrid = [
   '..kkkkkkkk..',
 ];
 
-/** 12x12 Close-up 16-bit portrait of Linus Torvalds for the RPG dialog box */
+/** 12x12 Close-up 16-bit portrait of Linus Torvalds */
 const LINUS_PORTRAIT_GRID: PixelGrid = [
   'BBBBBBBBBBBB',
   'BBknnnnnnkBB',
@@ -443,7 +720,46 @@ const LINUS_PORTRAIT_GRID: PixelGrid = [
   'BBBBBBBBBBBB',
 ];
 
-/** 10x10 pixel-art corrupted glitch painting */
+/** 12x16 16-bit ambient museum visitor NPCs (2 distinct coat styles) */
+const NPC_GRIDS: PixelGrid[] = [
+  [
+    '...kkkkkk...',
+    '..krrrrrrk..',
+    '..krrrrrrk..',
+    '..kffffffk..',
+    '..kfkffkfk..',
+    '..kffffffk..',
+    '..kwwwwwwk..',
+    '.keeeeeeeeek',
+    '.kfeeeeeefk.',
+    '..keeeeeek..',
+    '..kEEEEEEk..',
+    '..kDDDDDDk..',
+    '..kDDkkDDk..',
+    '..kDDkkDDk..',
+    '..kNNkkNNk..',
+    '..kkkkkkkk..',
+  ],
+  [
+    '...kkkkkk...',
+    '..kggggggk..',
+    '..kggggggk..',
+    '..kffffffk..',
+    '..kfkffkfk..',
+    '..kffffffk..',
+    '..krrrrrrk..',
+    '.kppppppppk.',
+    '.kfppppppfk.',
+    '..kppppppk..',
+    '..kPPPPPPk..',
+    '..kBBBBBBk..',
+    '..kBBkkBBk..',
+    '..kBBkkBBk..',
+    '..kNNkkNNk..',
+    '..kkkkkkkk..',
+  ],
+];
+
 const GLITCH_GRID: PixelGrid = [
   'kmkmkkmkmk',
   'mkmkmkmkmm',
@@ -457,22 +773,22 @@ const GLITCH_GRID: PixelGrid = [
   'kmkmkmkmkm',
 ];
 
-export function getPaintingSprite(kind: Exhibit['artifactKind']): HTMLCanvasElement {
+export function getPaintingSprite(kind: ArtifactKind): HTMLCanvasElement {
   const key = `paint_${kind}`;
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(PAINTINGS[kind], 2);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }
 
-export function getArtifactSprite(kind: Exhibit['artifactKind']): HTMLCanvasElement {
+export function getArtifactSprite(kind: ArtifactKind): HTMLCanvasElement {
   const key = `art_${kind}`;
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(ARTIFACT_SPRITES[kind], 2);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }
@@ -480,40 +796,51 @@ export function getArtifactSprite(kind: Exhibit['artifactKind']): HTMLCanvasElem
 export function getPlayerSprite(frameIndex: number): HTMLCanvasElement {
   const idx = ((frameIndex % PLAYER_FRAMES.length) + PLAYER_FRAMES.length) % PLAYER_FRAMES.length;
   const key = `player_${idx}`;
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(PLAYER_FRAMES[idx], 2);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }
 
 export function getLinusSprite(): HTMLCanvasElement {
   const key = 'linus_0';
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(LINUS_GRID, 2);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }
 
 export function getLinusPortrait(): HTMLCanvasElement {
   const key = 'linus_portrait';
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(LINUS_PORTRAIT_GRID, 3);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
+  }
+  return c;
+}
+
+export function getNpcSprite(variant: number): HTMLCanvasElement {
+  const idx = variant % NPC_GRIDS.length;
+  const key = `npc_${idx}`;
+  let c = SPRITE_CACHE.get(key);
+  if (!c) {
+    c = buildPixelCanvas(NPC_GRIDS[idx], 2);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }
 
 export function getGlitchSprite(): HTMLCanvasElement {
   const key = 'glitch_0';
-  let c = PAINTING_CACHE.get(key);
+  let c = SPRITE_CACHE.get(key);
   if (!c) {
     c = buildPixelCanvas(GLITCH_GRID, 3);
-    PAINTING_CACHE.set(key, c);
+    SPRITE_CACHE.set(key, c);
   }
   return c;
 }

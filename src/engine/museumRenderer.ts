@@ -1,6 +1,5 @@
 import {
   CORRIDORS,
-  EXHIBITS,
   Exhibit,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -17,6 +16,7 @@ import {
   getArtifactSprite,
   getGlitchSprite,
   getLinusSprite,
+  getNpcSprite,
   getPaintingSprite,
   getPlayerSprite,
 } from './pixelArt';
@@ -38,6 +38,16 @@ export interface BotState {
   y: number;
 }
 
+export interface NpcVisitor {
+  x: number;
+  y: number;
+  variant: number;
+  waypoints: { x: number; y: number }[];
+  wpIndex: number;
+  pauseTimer: number;
+  facingX: number;
+}
+
 export interface Spark {
   wx: number;
   wy: number;
@@ -53,6 +63,8 @@ export interface Spark {
 export interface MuseumRenderState {
   player: PlayerState;
   bot: BotState;
+  npcs: NpcVisitor[];
+  activeExhibits: Exhibit[];
   camera: Camera;
   restoredIds: Set<string>;
   nearbyExhibit: Exhibit | null;
@@ -86,7 +98,6 @@ function traceIsoDiamond(
   ctx.closePath();
 }
 
-/** Crisp pixel-ink isometric box whose bottom diamond center is (cx, cy) */
 function drawRetroBox(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -102,7 +113,6 @@ function drawRetroBox(
   const hw = w * 0.5;
   const hh = h * 0.5;
 
-  // Left face
   ctx.beginPath();
   ctx.moveTo(cx - hw, cy);
   ctx.lineTo(cx, cy + hh);
@@ -115,7 +125,6 @@ function drawRetroBox(
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Right face
   ctx.beginPath();
   ctx.moveTo(cx + hw, cy);
   ctx.lineTo(cx, cy + hh);
@@ -128,7 +137,6 @@ function drawRetroBox(
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Top face
   ctx.beginPath();
   ctx.moveTo(cx, cy - hh - height);
   ctx.lineTo(cx + hw, cy - height);
@@ -142,15 +150,14 @@ function drawRetroBox(
   ctx.stroke();
 }
 
-/** Check whether a tile gets a royal museum runner carpet */
 function isCarpetTile(tx: number, ty: number, zone: WingId | 'corridor'): boolean {
   if (zone === 'corridor') {
     return ty === 13 || tx === 12 || tx === 13;
   }
   if (zone === 'hall') {
-    return (tx === 12 || tx === 13) && ty >= 9 && ty <= 16 || (ty === 13 && tx >= 9 && tx <= 16);
+    return ((tx === 12 || tx === 13) && ty >= 9 && ty <= 16) || (ty === 13 && tx >= 9 && tx <= 16);
   }
-  if (zone === 'lepine') {
+  if (zone === 'insolites') {
     return ty === 13 && tx >= 3 && tx <= 7;
   }
   if (zone === 'collectifs') {
@@ -159,22 +166,22 @@ function isCarpetTile(tx: number, ty: number, zone: WingId | 'corridor'): boolea
   if (zone === 'futur') {
     return (tx === 12 || tx === 13) && ty >= 3 && ty <= 7;
   }
+  if (zone === 'ephemere') {
+    return (tx === 12 || tx === 13) && ty >= 19 && ty <= 23;
+  }
   return false;
 }
 
-/** Check if an empty back wall tile should get a decorative retro arched window */
 function hasDecorativeWindow(tx: number, ty: number, side: 'ne' | 'nw'): boolean {
   if (side === 'ne') {
-    // Hall right back wall, Lépine far-left, Collectifs center-left, Futur right
     return (
       (tx === 15 && ty === 9) ||
-      (tx === 2 && ty === 9) ||
-      (tx === 19 && ty === 9) ||
-      (tx === 15 && ty === 1)
+      (tx === 6 && ty === 8) ||
+      (tx === 19 && ty === 8) ||
+      (tx === 16 && ty === 1)
     );
   }
-  // West walls
-  return (tx === 1 && ty === 10) || (tx === 8 && ty === 4);
+  return (tx === 1 && ty === 10) || (tx === 8 && ty === 4) || (tx === 9 && ty === 21);
 }
 
 export function renderMuseum(
@@ -186,11 +193,10 @@ export function renderMuseum(
   const { camera, time, highContrast } = state;
   ctx.imageSmoothingEnabled = false;
 
-  // 1. Warm retro dark-plum night museum backdrop (classic 16-bit interior void)
+  // 1. Warm retro dark-plum interior void
   ctx.fillStyle = highContrast ? '#08080c' : '#1b1524';
   ctx.fillRect(0, 0, viewW, viewH);
 
-  // Subtle pixel checkerboard vignette pattern in the outer void
   if (!highContrast) {
     ctx.fillStyle = '#221a2e';
     const cell = 24;
@@ -201,14 +207,13 @@ export function renderMuseum(
     }
   }
 
-  // Transform into zoomed isometric camera space
   ctx.save();
   ctx.translate(Math.round(viewW * 0.5), Math.round(viewH * 0.5));
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
   ctx.imageSmoothingEnabled = false;
 
-  // 2. Floor tiles, carpets, parquet grain & two-tone museum back walls
+  // 2. Floors, carpets, cutaway slabs, and two-tone boiserie back walls
   for (let ty = 0; ty < MAP_HEIGHT; ty++) {
     for (let tx = 0; tx < MAP_WIDTH; tx++) {
       const zone = getTileZone(tx, ty);
@@ -226,7 +231,6 @@ export function renderMuseum(
         fill = checker ? '#252936' : '#191c26';
       }
 
-      // Draw floor tile
       traceIsoDiamond(ctx, ix, iy, TILE_W, TILE_H);
       ctx.fillStyle = fill;
       ctx.fill();
@@ -234,7 +238,6 @@ export function renderMuseum(
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Subtle retro parquet / stone highlight plank line
       if (!highContrast && zone !== 'futur') {
         ctx.strokeStyle = 'rgba(255,244,218,0.09)';
         ctx.beginPath();
@@ -243,7 +246,6 @@ export function renderMuseum(
         ctx.stroke();
       }
 
-      // Royal Museum Carpet runner with gold border!
       if (isCarpetTile(tx, ty, zone)) {
         const cor = CORRIDORS.find(
           (c) => tx >= c.x1 && tx <= c.x2 && ty >= c.y1 && ty <= c.y2
@@ -260,7 +262,6 @@ export function renderMuseum(
         ctx.stroke();
       }
 
-      // Chunky retro cutaway floor slab thickness on outer south/east edges
       const southVoid = getTileZone(tx, ty + 1) === null;
       const eastVoid = getTileZone(tx + 1, ty) === null;
       const slab = 14;
@@ -291,7 +292,6 @@ export function renderMuseum(
         ctx.stroke();
       }
 
-      // Back Walls (North-East and North-West outer edges)
       const northVoid = getTileZone(tx, ty - 1) === null;
       const westVoid = getTileZone(tx - 1, ty) === null;
 
@@ -310,8 +310,8 @@ export function renderMuseum(
     }
   }
 
-  // 3. Draw WALL EXHIBITS mounted directly onto the museum walls (before floor entities)
-  for (const ex of EXHIBITS) {
+  // 3. Draw WALL EXHIBITS mounted flush on the museum walls
+  for (const ex of state.activeExhibits) {
     if (ex.display === 'pedestal') continue;
     const restored = state.restoredIds.has(ex.id);
     const highlighted =
@@ -320,22 +320,22 @@ export function renderMuseum(
     drawWallExhibit(ctx, ex, restored, highlighted, isGuided, time);
   }
 
-  // 4. Subtle brass floor plaques for wing names
+  // 4. Wing floor labels
   for (const w of WINGS) {
     const cx = (w.bounds.x1 + w.bounds.x2 + 1) * 0.5;
-    const cy = w.bounds.y2 - 0.5;
+    const cy = w.bounds.y2 - 0.45;
     const { ix, iy } = isoWorldOrigin(cx, cy);
     ctx.save();
-    ctx.font = '700 10px "Press Start 2P", monospace';
+    ctx.font = '700 9px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(22, 19, 28, 0.55)';
+    ctx.fillStyle = 'rgba(22, 19, 28, 0.6)';
     ctx.fillText(w.shortName.toUpperCase(), ix + 1, iy + 19);
     ctx.fillStyle = '#f7e5b7';
     ctx.fillText(w.shortName.toUpperCase(), ix, iy + 18);
     ctx.restore();
   }
 
-  // 5. Click-to-walk retro pixel cursor diamond
+  // 5. Click-to-walk cursor
   if (state.player.targetX !== null && state.player.targetY !== null) {
     const { ix, iy } = isoWorldOrigin(state.player.targetX, state.player.targetY);
     const pulse = Math.sin(time * 8) * 3;
@@ -353,7 +353,7 @@ export function renderMuseum(
     ctx.restore();
   }
 
-  // 6. Guided tour dotted golden breadcrumb trail
+  // 6. Guided tour breadcrumb trail
   if (state.guidedExhibit) {
     const pIso = isoWorldOrigin(state.player.x, state.player.y);
     const gIso = isoWorldOrigin(state.guidedExhibit.viewX, state.guidedExhibit.viewY);
@@ -369,12 +369,13 @@ export function renderMuseum(
     ctx.restore();
   }
 
-  // 7. Depth-sorted floor drawables (pedestal exhibits, props, player, bot)
-  const drawables: DrawableEntity[] = [];
+  // 7. Velvet ropes around the 3 centerpiece vitrines (Hall, Futur Babelia, Ephemeral Pavilion)
+  drawVelvetRopesAround(ctx, 11.9, 11.7, 13.7, 13.3);
+  drawVelvetRopesAround(ctx, 13.6, 3.7, 15.4, 5.3);
+  drawVelvetRopesAround(ctx, 11.9, 21.2, 13.7, 22.8);
 
-  // Connect velvet ropes between adjacent ropePosts around centerpiece vitrines
-  drawVelvetRopesAround(ctx, 11.9, 11.8, 13.7, 13.4);
-  drawVelvetRopesAround(ctx, 12.1, 3.4, 13.9, 5.0);
+  // 8. Depth-sorted floor drawables
+  const drawables: DrawableEntity[] = [];
 
   for (const prop of PROPS) {
     drawables.push({
@@ -383,7 +384,7 @@ export function renderMuseum(
     });
   }
 
-  for (const ex of EXHIBITS) {
+  for (const ex of state.activeExhibits) {
     if (ex.display !== 'pedestal') continue;
     const restored = state.restoredIds.has(ex.id);
     const highlighted =
@@ -392,6 +393,13 @@ export function renderMuseum(
     drawables.push({
       depth: ex.x + ex.y,
       draw: (c) => drawPedestalExhibit(c, ex, restored, highlighted, isGuided, time),
+    });
+  }
+
+  for (const npc of state.npcs) {
+    drawables.push({
+      depth: npc.x + npc.y + 0.03,
+      draw: (c) => drawNpcVisitor(c, npc, time),
     });
   }
 
@@ -410,21 +418,20 @@ export function renderMuseum(
     item.draw(ctx);
   }
 
-  // 8. Chunky retro pixel sparks
+  // 9. Retro pixel sparks
   for (const sp of state.sparks) {
     const { ix, iy } = isoWorldOrigin(sp.wx, sp.wy);
     const alpha = Math.max(0, sp.life / sp.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = sp.color;
-    const s = 4;
-    ctx.fillRect(Math.round(ix - s / 2), Math.round(iy + TILE_H * 0.5 - sp.z), s, s);
+    ctx.fillRect(Math.round(ix - 2), Math.round(iy + TILE_H * 0.5 - sp.z), 4, 4);
     ctx.restore();
   }
 
   ctx.restore();
 
-  // 9. Retro pixel-framed hover/nearby exhibit badge
+  // 10. Retro pixel-framed hover/nearby tooltip with museum inventory ID
   const activeLabelEx = state.hoveredExhibit ?? state.nearbyExhibit;
   if (activeLabelEx) {
     const restored = state.restoredIds.has(activeLabelEx.id);
@@ -436,17 +443,16 @@ export function renderMuseum(
       pos.sy,
       activeLabelEx.title,
       restored
-        ? `${activeLabelEx.year} · ${activeLabelEx.display === 'pedestal' ? 'Vitrine' : 'Tableau'} restauré [OK]`
-        : `[404] SOUVENIR EFFACÉ — Cliquez pour casser les blocs`,
+        ? `${activeLabelEx.inventoryNo} · ${activeLabelEx.year} · Restauré [OK]`
+        : `[404] ${activeLabelEx.inventoryNo} — Cliquez pour casser les blocs`,
       restored ? activeLabelEx.accent : '#e11d48'
     );
   }
 
-  // 10. Retro Museum Floorplan Minimap (bottom-right)
+  // 11. Retro Museum Floorplan Minimap (bottom-right)
   drawMinimap(ctx, viewW, viewH, state);
 }
 
-/** Two-tone classical museum wall with wooden wainscoting (boiseries) & gold chair rail */
 function drawBackWallSegment(
   ctx: CanvasRenderingContext2D,
   ix: number,
@@ -472,7 +478,6 @@ function drawBackWallSegment(
       ? wing.wallLowerRight
       : wing.wallLowerLeft;
 
-  // Upper gallery wall
   ctx.beginPath();
   ctx.moveTo(ix, iy - wainscotH);
   ctx.lineTo(ix + dx, iy + dy - wainscotH);
@@ -482,7 +487,6 @@ function drawBackWallSegment(
   ctx.fillStyle = upperCol;
   ctx.fill();
 
-  // Lower wooden boiserie wainscoting
   ctx.beginPath();
   ctx.moveTo(ix, iy);
   ctx.lineTo(ix + dx, iy + dy);
@@ -492,7 +496,6 @@ function drawBackWallSegment(
   ctx.fillStyle = lowerCol;
   ctx.fill();
 
-  // Subtle boiserie vertical panel rib
   ctx.strokeStyle = 'rgba(22, 19, 28, 0.28)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -500,7 +503,6 @@ function drawBackWallSegment(
   ctx.lineTo(ix + dx * 0.5, iy + dy * 0.5 - wainscotH + 3);
   ctx.stroke();
 
-  // Gold chair-rail molding separating boiserie and wallpaper
   ctx.strokeStyle = wing.wallTrim;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -508,7 +510,6 @@ function drawBackWallSegment(
   ctx.lineTo(ix + dx, iy + dy - wainscotH);
   ctx.stroke();
 
-  // Top dark crown molding cap
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -516,7 +517,6 @@ function drawBackWallSegment(
   ctx.lineTo(ix + dx, iy + dy - WALL_H);
   ctx.stroke();
 
-  // Subtle tile seam
   ctx.strokeStyle = 'rgba(22, 19, 28, 0.16)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -525,7 +525,6 @@ function drawBackWallSegment(
   ctx.stroke();
 }
 
-/** Decorative retro museum arched window with warm sunbeam on the floor */
 function drawRetroWallWindow(
   ctx: CanvasRenderingContext2D,
   ix: number,
@@ -534,14 +533,12 @@ function drawRetroWallWindow(
   wing: WingDef
 ) {
   ctx.save();
-  // Soft sunbeam spilling onto the floor
   ctx.globalAlpha = 0.13;
   ctx.fillStyle = '#fff5cc';
   traceIsoDiamond(ctx, ix, iy, TILE_W, TILE_H);
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  // Place sheared window frame directly on the wall
   if (side === 'ne') {
     ctx.transform(1, 0.5, 0, 1, ix + 8, iy - 62);
   } else {
@@ -550,23 +547,17 @@ function drawRetroWallWindow(
 
   ctx.fillStyle = '#3a2b22';
   ctx.fillRect(0, 0, 22, 32);
-  ctx.fillStyle = wing.id === 'futur' ? '#1e3557' : '#8fd3f4';
+  ctx.fillStyle = wing.id === 'futur' || wing.id === 'ephemere' ? '#1e3557' : '#8fd3f4';
   ctx.fillRect(2, 2, 18, 28);
-  // Pixel sun/stars reflection
-  ctx.fillStyle = wing.id === 'futur' ? '#f5d76e' : '#e0f7ff';
+  ctx.fillStyle = wing.id === 'futur' || wing.id === 'ephemere' ? '#f5d76e' : '#e0f7ff';
   ctx.fillRect(4, 4, 6, 8);
   ctx.fillRect(12, 14, 5, 6);
-  // Window muntins (cross bars)
   ctx.fillStyle = '#3a2b22';
   ctx.fillRect(10, 0, 2, 32);
   ctx.fillRect(0, 14, 22, 2);
   ctx.restore();
 }
 
-/**
- * Framed pixel-art painting mounted FLUSH on the North-East or North-West museum wall,
- * complete with brass gallery spotlight, cartel plaque, and velvet rope in front!
- */
 function drawWallExhibit(
   ctx: CanvasRenderingContext2D,
   ex: Exhibit,
@@ -578,7 +569,6 @@ function drawWallExhibit(
   const { ix, iy } = isoWorldOrigin(ex.x, ex.y);
   const isNE = ex.display === 'wall-ne';
 
-  // Warm museum spotlight cone on the floor right in front of the painting
   const floorX = isNE ? ix + 18 : ix - 18;
   const floorY = iy + TILE_H * 0.5 + 8;
   ctx.save();
@@ -595,26 +585,21 @@ function drawWallExhibit(
   }
   ctx.restore();
 
-  // Draw the framed artwork sheared flat onto the isometric wall plane!
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   if (isNE) {
-    // Anchored along NE wall edge (slope +0.5)
     ctx.transform(1, 0.5, 0, 1, ix + 4, iy - 64);
   } else {
-    // Anchored along NW wall edge (slope -0.5)
     ctx.transform(1, -0.5, 0, 1, ix - 44, iy - 42);
   }
 
   const fw = 42;
   const fh = 32;
 
-  // Brass picture spotlight lamp above frame
   ctx.fillStyle = INK;
   ctx.fillRect(fw * 0.5 - 9, -8, 18, 5);
   ctx.fillStyle = '#e8b04b';
   ctx.fillRect(fw * 0.5 - 8, -7, 16, 3);
-  // Subtle light trapezoid onto frame
   ctx.fillStyle = restored ? 'rgba(255, 245, 196, 0.22)' : 'rgba(244, 63, 94, 0.2)';
   ctx.beginPath();
   ctx.moveTo(fw * 0.5 - 7, -4);
@@ -624,22 +609,25 @@ function drawWallExhibit(
   ctx.closePath();
   ctx.fill();
 
-  // Wall drop shadow
   ctx.fillStyle = 'rgba(22, 19, 28, 0.42)';
   ctx.fillRect(3, 3, fw, fh);
 
-  // Ornate gilded 16-bit museum frame
+  const frameCol =
+    ex.exhibitionType === 'ephemere'
+      ? '#c084fc'
+      : ex.exhibitionType === 'insolite'
+        ? '#e07a3d'
+        : '#e8b04b';
+
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, fw, fh);
-  ctx.fillStyle = highlighted ? '#ffe07d' : restored ? '#e8b04b' : '#9f1239';
+  ctx.fillStyle = highlighted ? '#ffe07d' : restored ? frameCol : '#9f1239';
   ctx.fillRect(2, 2, fw - 4, fh - 4);
-  ctx.fillStyle = restored ? '#9e6b1d' : '#4c0519';
+  ctx.fillStyle = restored ? '#5c3b28' : '#4c0519';
   ctx.fillRect(4, 4, fw - 8, fh - 8);
-  // Cream museum mat
   ctx.fillStyle = '#f7f3e6';
   ctx.fillRect(5, 5, fw - 10, fh - 10);
 
-  // Painting interior (32x22)
   if (restored) {
     const sprite = getPaintingSprite(ex.artifactKind);
     ctx.drawImage(sprite, 6, 6, fw - 12, fh - 12);
@@ -647,7 +635,6 @@ function drawWallExhibit(
     const glitch = getGlitchSprite();
     const jitter = Math.sin(time * 24 + ex.x) > 0.72 ? 2 : 0;
     ctx.drawImage(glitch, 6 + jitter, 6, fw - 12, fh - 12);
-    // Retro 404 pixel bar across painting
     ctx.fillStyle = '#16131c';
     ctx.fillRect(9, 12, fw - 18, 9);
     ctx.fillStyle = '#fb7185';
@@ -656,7 +643,6 @@ function drawWallExhibit(
     ctx.fillText('404', fw * 0.5, 19);
   }
 
-  // Tiny brass museum cartel plaque beside the painting
   ctx.fillStyle = INK;
   ctx.fillRect(fw + 3, fh - 11, 9, 7);
   ctx.fillStyle = '#e8b04b';
@@ -666,7 +652,6 @@ function drawWallExhibit(
 
   ctx.restore();
 
-  // Bouncing retro pixel '!' alert icon above corrupted wall paintings
   if (!restored) {
     const bounce = Math.round(Math.abs(Math.sin(time * 4.5)) * 6);
     const bx = isNE ? ix + 24 : ix - 22;
@@ -683,7 +668,6 @@ function drawWallExhibit(
   }
 }
 
-/** Center-of-room glass vitrine / présentoir with velvet cushion & pixel-art specimen */
 function drawPedestalExhibit(
   ctx: CanvasRenderingContext2D,
   ex: Exhibit,
@@ -695,7 +679,6 @@ function drawPedestalExhibit(
   const { ix, iy } = isoWorldOrigin(ex.x, ex.y);
   const cy = iy + TILE_H * 0.5;
 
-  // Floor highlight halo
   ctx.save();
   ctx.beginPath();
   ctx.ellipse(ix, cy + 3, highlighted ? 38 : 30, highlighted ? 19 : 15, 0, 0, Math.PI * 2);
@@ -710,35 +693,26 @@ function drawPedestalExhibit(
   }
   ctx.restore();
 
-  // Wooden/marble pedestal base with ink outline
-  drawRetroBox(
-    ctx,
-    ix,
-    cy,
-    42,
-    21,
-    26,
-    '#d9c8a9', // top marble rim
-    '#66432e', // left mahogany face
-    '#82563c' // right mahogany face
-  );
+  drawRetroBox(ctx, ix, cy, 42, 21, 26, '#d9c8a9', '#66432e', '#82563c');
 
-  // Brass info plaque on right face of pedestal
   ctx.fillStyle = '#e8b04b';
   ctx.fillRect(ix + 5, cy - 11, 8, 5);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1;
   ctx.strokeRect(ix + 5, cy - 11, 8, 5);
 
-  // Velvet cushion on top of pedestal
   traceIsoDiamond(ctx, ix, cy - 34, 30, 15);
-  ctx.fillStyle = restored ? '#8d2432' : '#4c0519';
+  ctx.fillStyle =
+    !restored
+      ? '#4c0519'
+      : ex.exhibitionType === 'ephemere'
+        ? '#5b2e6e'
+        : '#8d2432';
   ctx.fill();
   ctx.strokeStyle = '#e8b04b';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Specimen inside vitrine
   const bob = Math.round(Math.sin(time * 3 + ex.x) * 2.5);
   const artY = cy - 52 + bob;
 
@@ -760,11 +734,9 @@ function drawPedestalExhibit(
   }
   ctx.restore();
 
-  // Retro Glass Vitrine Box over the specimen
   const gh = 36;
   const gBase = cy - 26;
   ctx.save();
-  // Translucent cyan glass walls
   ctx.fillStyle = restored ? 'rgba(186, 230, 253, 0.2)' : 'rgba(251, 113, 133, 0.18)';
   ctx.beginPath();
   ctx.moveTo(ix - 19, gBase);
@@ -776,7 +748,6 @@ function drawPedestalExhibit(
   ctx.closePath();
   ctx.fill();
 
-  // Crisp pixel glass reflection streaks
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -786,8 +757,12 @@ function drawPedestalExhibit(
   ctx.lineTo(ix + 11, gBase - 28);
   ctx.stroke();
 
-  // Brass & ink vitrine frame edges
-  ctx.strokeStyle = restored ? '#e8b04b' : '#fb7185';
+  const frameTint = restored
+    ? ex.exhibitionType === 'ephemere'
+      ? '#c084fc'
+      : '#e8b04b'
+    : '#fb7185';
+  ctx.strokeStyle = frameTint;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(ix - 19, gBase);
@@ -798,15 +773,13 @@ function drawPedestalExhibit(
   ctx.lineTo(ix, gBase + 9.5 - gh);
   ctx.stroke();
 
-  // Glass top cap
   traceIsoDiamond(ctx, ix, gBase - gh - 9.5, 38, 19);
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.fill();
-  ctx.strokeStyle = restored ? '#e8b04b' : '#fb7185';
+  ctx.strokeStyle = frameTint;
   ctx.stroke();
   ctx.restore();
 
-  // Bouncing pixel '!' beacon above corrupted pedestals
   if (!restored) {
     const bounce = Math.round(Math.abs(Math.sin(time * 4.5)) * 6);
     const by = gBase - gh - 24 - bounce;
@@ -822,7 +795,6 @@ function drawPedestalExhibit(
   }
 }
 
-/** Draped red velvet ropes linking the 4 corner brass stanchions of a centerpiece vitrine */
 function drawVelvetRopesAround(
   ctx: CanvasRenderingContext2D,
   x1: number,
@@ -859,7 +831,6 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
   const cy = iy + TILE_H * 0.5;
 
   if (prop.kind === 'ropePost') {
-    // Brass museum stanchion
     ctx.fillStyle = INK;
     ctx.fillRect(ix - 4, cy - 2, 8, 4);
     ctx.fillStyle = '#e8b04b';
@@ -872,10 +843,24 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
     return;
   }
 
+  if (prop.kind === 'signBoard') {
+    // Museum standing information easel
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 2, cy - 28, 4, 28);
+    ctx.fillStyle = '#66432e';
+    ctx.fillRect(ix - 14, cy - 36, 28, 16);
+    ctx.strokeStyle = '#e8b04b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ix - 14, cy - 36, 28, 16);
+    ctx.fillStyle = '#f7f3e6';
+    ctx.font = '700 5px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(prop.label ?? 'INFO', ix, cy - 26);
+    return;
+  }
+
   if (prop.kind === 'plant') {
-    // Terracotta pot
     drawRetroBox(ctx, ix, cy, 22, 11, 14, '#c76d44', '#8c4427', '#a85432');
-    // Chunky pixel-art ficus foliage
     const sway = Math.round(Math.sin(time * 2 + prop.x));
     ctx.fillStyle = INK;
     ctx.fillRect(ix - 12 + sway, cy - 35, 24, 20);
@@ -889,16 +874,13 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
   }
 
   if (prop.kind === 'bench') {
-    // Classic tufted red-velvet museum gallery bench
     drawRetroBox(ctx, ix, cy, 40, 18, 8, '#7a4e32', '#4a2e1d', '#613d27');
     drawRetroBox(ctx, ix, cy - 8, 36, 15, 5, '#b02e3e', '#781d29', '#942533');
     return;
   }
 
   if (prop.kind === 'desk') {
-    // Museum reception / billetterie desk in the Hall
     drawRetroBox(ctx, ix, cy, 46, 22, 22, '#e3cfa9', '#5c3b28', '#784e35');
-    // Little pixel ticket stack & golden bell
     ctx.fillStyle = '#f7f3e6';
     ctx.fillRect(ix - 8, cy - 26, 9, 4);
     ctx.fillStyle = '#e8b04b';
@@ -913,10 +895,28 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
   }
 
   if (prop.kind === 'pillar') {
-    // Classical marble column in the Rotonde du Futur
     drawRetroBox(ctx, ix, cy, 26, 13, 62, '#e6edf5', '#7e8fa6', '#a8b8cc');
     drawRetroBox(ctx, ix, cy - 58, 30, 15, 6, '#e8b04b', '#9e6b1d', '#c78c2e');
   }
+}
+
+function drawNpcVisitor(ctx: CanvasRenderingContext2D, npc: NpcVisitor, time: number) {
+  const { ix, iy } = isoWorldOrigin(npc.x, npc.y);
+  const cy = iy + TILE_H * 0.5;
+  const bob = npc.pauseTimer > 0 ? 0 : Math.round(Math.abs(Math.sin(time * 7 + npc.variant)) * 2);
+  const sprite = getNpcSprite(npc.variant);
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(22, 19, 28, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(ix, cy + 2, 10, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(Math.round(ix), Math.round(cy - 2 - bob));
+  if (npc.facingX < -0.05) ctx.scale(-1, 1);
+  ctx.drawImage(sprite, -13, -36, 26, 36);
+  ctx.restore();
 }
 
 function drawRetroPlayer(ctx: CanvasRenderingContext2D, player: PlayerState, time: number) {
@@ -930,7 +930,6 @@ function drawRetroPlayer(ctx: CanvasRenderingContext2D, player: PlayerState, tim
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  // Crisp pixel ground shadow
   ctx.fillStyle = 'rgba(22, 19, 28, 0.42)';
   ctx.beginPath();
   ctx.ellipse(ix, cy + 2, 12, 6, 0, 0, Math.PI * 2);
@@ -957,7 +956,6 @@ function drawLinusGuide(ctx: CanvasRenderingContext2D, bot: BotState, time: numb
   ctx.fill();
   ctx.drawImage(sprite, Math.round(ix - 14), Math.round(cy - 38 + bob), 28, 38);
 
-  // Subtle retro pixel nameplate "LINUS" above the guide
   ctx.fillStyle = INK;
   ctx.fillRect(Math.round(ix - 17), Math.round(cy - 49 + bob), 34, 9);
   ctx.fillStyle = '#63c5ea';
@@ -976,16 +974,15 @@ function drawRetroTooltip(
   accent: string
 ) {
   ctx.save();
-  ctx.font = '700 13px "VT323", "JetBrains Mono", monospace';
-  const tw = ctx.measureText(title).width + 24;
+  ctx.font = '700 13px "Space Grotesk", sans-serif';
+  const tw = ctx.measureText(title).width + 26;
   ctx.font = '700 11px "JetBrains Mono", monospace';
-  const sw = ctx.measureText(sub).width + 24;
-  const w = Math.max(tw, sw, 210);
+  const sw = ctx.measureText(sub).width + 26;
+  const w = Math.max(tw, sw, 220);
   const h = 46;
   const bx = Math.round(Math.max(12, Math.min(ctx.canvas.width - w - 12, x - w * 0.5)));
   const by = Math.round(Math.max(80, y - h));
 
-  // Stepped retro pixel box shadow
   ctx.fillStyle = INK;
   ctx.fillRect(bx + 3, by + 3, w, h);
   ctx.fillStyle = '#20192b';
@@ -1012,15 +1009,14 @@ function drawMinimap(
   state: MuseumRenderState
 ) {
   if (viewW < 640) return;
-  const scale = 6.2;
+  const scale = 5.4;
   const pad = 10;
   const mapW = Math.round(MAP_WIDTH * scale + pad * 2);
   const mapH = Math.round(MAP_HEIGHT * scale + pad * 2);
-  const ox = viewW - mapW - 18;
-  const oy = viewH - mapH - 18;
+  const ox = viewW - mapW - 16;
+  const oy = viewH - mapH - 16;
 
   ctx.save();
-  // Retro pixel box border
   ctx.fillStyle = INK;
   ctx.fillRect(ox + 3, oy + 3, mapW, mapH);
   ctx.fillStyle = '#1f1829';
@@ -1060,8 +1056,7 @@ function drawMinimap(
   }
   ctx.globalAlpha = 1;
 
-  // Exhibits: squares for wall paintings, diamonds for center vitrines
-  for (const ex of EXHIBITS) {
+  for (const ex of state.activeExhibits) {
     const restored = state.restoredIds.has(ex.id);
     const exX = Math.round(ox + pad + ex.x * scale);
     const exY = Math.round(oy + pad + ex.y * scale);
@@ -1076,7 +1071,6 @@ function drawMinimap(
     }
   }
 
-  // Player pixel dot
   const px = Math.round(ox + pad + state.player.x * scale);
   const py = Math.round(oy + pad + state.player.y * scale);
   ctx.fillStyle = '#f5d76e';

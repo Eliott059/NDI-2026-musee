@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chrono-Musée 2046 — La Mémoire Brisée | Nuit de l'Info 2026</title>
+    <title>Chrono-Musée 2046 — Les Réussites de l'Humanité (2026–2046)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,26 +18,26 @@
     <canvas
       id="museum-canvas"
       tabindex="0"
-      aria-label="Musée 2D isométrique des réussites de l'Humanité 2006-2046. Utilisez les flèches ou ZQSD pour vous déplacer, cliquez sur le sol pour marcher, appuyez sur E près d'une œuvre pour interagir."
+      aria-label="Musée 2D isométrique des réussites de l'Humanité 2026-2046. Utilisez les flèches ou ZQSD pour vous déplacer, cliquez sur le sol pour marcher, appuyez sur E près d'une œuvre pour interagir."
     ></canvas>
 
     <!-- Barre supérieure (éléments aussi destructibles en mode Casse-Site Total) -->
     <header class="hud-header" data-breakable="header-bar">
       <div class="brand-card" data-breakable="brand">
-        <span class="brand-badge">20e ÉDITION</span>
+        <span class="brand-badge">2026-2046</span>
         <div>
           <h1 class="brand-title">CHRONO-MUSÉE 2046</h1>
-          <p class="brand-sub">Les Réussites de l'Humanité · 2006 - 2046</p>
+          <p class="brand-sub">Musée des Réussites de l'Humanité · 5 Salles</p>
         </div>
       </div>
 
       <div class="memory-widget" data-breakable="memory-bar" role="status" aria-live="polite">
         <div class="memory-row">
-          <span class="memory-label">Mémoire de 2046</span>
-          <strong id="memory-count">2 / 10</strong>
+          <span class="memory-label">Archives restaurées</span>
+          <strong id="memory-count">2 / 15</strong>
         </div>
         <div class="memory-track" aria-hidden="true">
-          <div id="memory-fill" class="memory-fill" style="width: 20%"></div>
+          <div id="memory-fill" class="memory-fill" style="width: 13%"></div>
         </div>
       </div>
 
@@ -46,15 +46,15 @@
           id="btn-tour"
           class="hud-btn"
           data-breakable="btn-tour"
-          title="Lancer ou avancer dans la visite guidée avec Linus Torvalds"
+          title="Choisir un parcours de visite guidée avec Linus Torvalds"
         >
-          Visite guidée
+          Visites guidées
         </button>
         <button
           id="btn-catalog"
           class="hud-btn"
           data-breakable="btn-catalog"
-          title="Ouvrir le catalogue accessible des 10 œuvres"
+          title="Ouvrir le catalogue et l'inventaire des collections"
         >
           Catalogue
         </button>
@@ -86,21 +86,25 @@
       </nav>
     </header>
 
-    <!-- Bandeau d'indication de salle -->
+    <!-- Bandeau d'indication de salle & rotation d'expo éphémère -->
     <aside class="room-banner" id="room-banner" data-breakable="room-banner">
       <div class="room-dot" id="room-dot"></div>
       <div>
-        <div class="room-era" id="room-era">2006 – 2026</div>
-        <div class="room-name" id="room-name">Hall d'Honneur — 20e Édition</div>
+        <div class="room-era" id="room-era">2026 · Exposition Permanente</div>
+        <div class="room-name" id="room-name">Hall d'Accueil — An Zéro 2026</div>
       </div>
+      <button id="btn-cycle-ephemere" class="cycle-btn hidden" title="Changer le cycle de l'exposition temporaire">
+        Changer d'expo
+      </button>
     </aside>
 
-    <!-- Téléportation rapide entre les 4 ailes -->
+    <!-- Téléportation rapide entre les 5 salles thématiques -->
     <nav class="wing-switcher" aria-label="Salles thématiques" data-breakable="wing-switcher">
-      <button class="wing-pill active" data-wing="hall" data-breakable="wing-hall">Hall 2006</button>
-      <button class="wing-pill" data-wing="lepine" data-breakable="wing-lepine">Lépine</button>
+      <button class="wing-pill active" data-wing="hall" data-breakable="wing-hall">Hall 2026</button>
+      <button class="wing-pill" data-wing="insolites" data-breakable="wing-insolites">Insolites</button>
       <button class="wing-pill" data-wing="collectifs" data-breakable="wing-collectifs">Planète</button>
-      <button class="wing-pill" data-wing="futur" data-breakable="wing-futur">Futur 2046</button>
+      <button class="wing-pill" data-wing="futur" data-breakable="wing-futur">Horizon 2046</button>
+      <button class="wing-pill" data-wing="ephemere" data-breakable="wing-ephemere">Expo Éphémère</button>
     </nav>
 
     <!-- Boîte de dialogue RPG du guide Linus Torvalds -->
@@ -109,14 +113,21 @@
         <canvas id="guide-avatar-canvas" width="36" height="36"></canvas>
       </div>
       <div class="guide-body">
-        <div class="guide-title">Linus Torvalds · Guide du Musée</div>
+        <div class="guide-header-line">
+          <div class="guide-title" id="guide-title">Linus Torvalds · Guide du Musée</div>
+          <span id="guide-step-badge" class="guide-step-badge hidden">Étape 1/5</span>
+        </div>
         <p id="guide-text">
-          Bienvenue ! Vos souvenirs de 2046 partent en segfault. Approchez d'un tableau ou d'une vitrine corrompue et cassez les blocs d'oubli pour restaurer le musée !
+          Bienvenue au Chrono-Musée 2026–2046. Parcourez les 5 salles permanentes, insolites et éphémères, ou choisissez une visite guidée thématique.
         </p>
       </div>
-      <button id="guide-next" class="guide-next-btn" title="Guider vers la prochaine œuvre">
-        Suivant &gt;
-      </button>
+      <div class="guide-controls">
+        <button id="guide-prev" class="guide-mini-btn hidden" title="Étape précédente">&lt;</button>
+        <button id="guide-next" class="guide-next-btn" title="Étape suivante de la visite">
+          Suivant &gt;
+        </button>
+        <button id="guide-speak" class="guide-mini-btn" title="Écouter le commentaire de Linus">Audio</button>
+      </div>
     </aside>
 
     <!-- Invite d'interaction contextuelle près d'une œuvre -->
@@ -134,7 +145,7 @@
       <span><strong>Molette</strong> : Zoom</span>
     </div>
 
-    <!-- MODALE 1 : Fiche complète d'une œuvre restaurée (avec synthèse vocale) -->
+    <!-- MODALE 1 : Cartel & Fiche complète d'une œuvre restaurée -->
     <div id="exhibit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exhibit-title">
       <div class="modal-card exhibit-card">
         <button class="modal-close" id="exhibit-close" aria-label="Fermer la fiche">X</button>
@@ -143,6 +154,7 @@
             <canvas id="exhibit-art-canvas" class="exhibit-art-canvas" width="96" height="72" aria-hidden="true"></canvas>
             <div>
               <div class="exhibit-meta">
+                <span class="exhibit-inv" id="exhibit-inv">INV-2026-H01</span>
                 <span class="exhibit-tag" id="exhibit-tag"></span>
                 <span class="exhibit-year" id="exhibit-year"></span>
               </div>
@@ -153,6 +165,10 @@
         </div>
 
         <div class="exhibit-content">
+          <div class="cartel-materials">
+            <strong>Support &amp; Matériaux :</strong> <span id="exhibit-materials"></span>
+          </div>
+
           <p id="exhibit-story" class="exhibit-story"></p>
 
           <div class="exhibit-facts">
@@ -161,7 +177,7 @@
               <div id="exhibit-origin" class="fact-val"></div>
             </div>
             <div class="fact-box">
-              <div class="fact-label">Impact en 2046</div>
+              <div class="fact-label">Impact vérifié en 2046</div>
               <div id="exhibit-impact" class="fact-val"></div>
             </div>
           </div>
@@ -172,12 +188,12 @@
         <div class="exhibit-footer">
           <button id="btn-speak" class="primary-btn">Écouter l'audioguide</button>
           <button id="btn-replay-breaker" class="secondary-btn">Rejouer le Casse-Souvenir</button>
-          <button id="btn-next-exhibit" class="secondary-btn">Œuvre suivante &gt;</button>
+          <button id="btn-next-exhibit" class="secondary-btn">Étape suivante &gt;</button>
         </div>
       </div>
     </div>
 
-    <!-- MODALE 2 : Arène CASSE-SOUVENIR (Casse-briques de données DOM corrompues) -->
+    <!-- MODALE 2 : Arène CASSE-SOUVENIR -->
     <div id="breaker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="breaker-title">
       <div class="modal-card breaker-card">
         <div class="breaker-topbar">
@@ -218,19 +234,52 @@
       </div>
     </div>
 
-    <!-- MODALE 3 : Catalogue accessible (pour tous les visiteurs et lecteurs d'écran) -->
+    <!-- MODALE 3 : Programme des Visites Guidées & Expositions Éphémères -->
+    <div id="tours-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tours-title">
+      <div class="modal-card tours-card">
+        <button class="modal-close" id="tours-close" aria-label="Fermer le programme">X</button>
+        <div class="intro-kicker">PROGRAMME CURATORIAL · LINUS TORVALDS</div>
+        <h2 id="tours-title">Visites guidées &amp; Exposition éphémère</h2>
+        <p class="catalog-intro">
+          Sélectionnez un parcours guidé commenté salle par salle, ou changez l'exposition temporaire exposée au Pavillon Sud.
+        </p>
+
+        <div class="section-heading">Parcours de visite guidée</div>
+        <div id="tours-list" class="tours-grid"></div>
+
+        <div class="section-heading">Exposition Éphémère active (Pavillon Sud)</div>
+        <div id="seasons-list" class="seasons-grid"></div>
+      </div>
+    </div>
+
+    <!-- MODALE 4 : Catalogue & Inventaire filtrable -->
     <div id="catalog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
       <div class="modal-card catalog-card">
         <button class="modal-close" id="catalog-close" aria-label="Fermer le catalogue">X</button>
-        <h2 id="catalog-title">Catalogue du Chrono-Musée (2006–2046)</h2>
-        <p class="catalog-intro">
-          Accès direct et accessible à toutes les œuvres du musée. Cliquez sur une œuvre pour vous y téléporter ou lancer sa restauration.
-        </p>
+        <div class="catalog-header-row">
+          <div>
+            <h2 id="catalog-title">Catalogue &amp; Inventaire (2026–2046)</h2>
+            <p class="catalog-intro">
+              Consultez les collections permanentes, insolites et l'exposition éphémère active.
+            </p>
+          </div>
+          <button id="btn-reset-progress" class="secondary-btn btn-sm" title="Réinitialiser les œuvres restaurées">
+            Réinitialiser
+          </button>
+        </div>
+
+        <div class="catalog-filters" role="tablist" aria-label="Filtrer par type d'exposition">
+          <button class="filter-tab active" data-filter="all">Toutes</button>
+          <button class="filter-tab" data-filter="permanente">Expositions Permanentes</button>
+          <button class="filter-tab" data-filter="insolite">Collections Insolites</button>
+          <button class="filter-tab" data-filter="ephemere">Exposition Éphémère</button>
+        </div>
+
         <div id="catalog-grid" class="catalog-grid"></div>
       </div>
     </div>
 
-    <!-- OVERLAY MODE CASSE-SITE TOTAL (Démolition réelle du DOM du site) -->
+    <!-- OVERLAY MODE CASSE-SITE TOTAL -->
     <canvas id="dom-destroy-canvas" class="dom-destroy-canvas hidden"></canvas>
     <div id="dom-destroy-hud" class="dom-destroy-hud hidden" role="region" aria-label="Mode Casse-Site Total">
       <div class="destroy-badge">MODE CASSE-SITE TOTAL</div>
@@ -243,34 +292,32 @@
     <!-- Écran d'intro immersif -->
     <div id="intro-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div class="modal-card intro-card">
-        <div class="intro-kicker">NUIT DE L'INFO 2026 · 20e ÉDITION · DÉFI CASSE-SITE</div>
-        <h2 id="intro-title">Vous revenez de 2046… mais vos souvenirs s'effacent !</h2>
+        <div class="intro-kicker">NUIT DE L'INFO 2026 · MUSÉE DES RÉUSSITES (2026–2046)</div>
+        <h2 id="intro-title">De retour de 2046 : restaurez le musée avant l'oubli !</h2>
         <p class="intro-desc">
-          En tapant n'importe quoi dans le prompt d'une obscure IA, vous avez découvert les
-          <strong>grandes réussites de l'Humanité entre 2006 et 2046</strong>. Guidé par
-          <strong>Linus Torvalds</strong> dans ce <strong>musée 2D isométrique rétro</strong>, restaurez
-          les tableaux muraux et les vitrines corrompus par des blocs de code oubliés.
+          Entre <strong>2026 et 2046</strong>, ingénieurs, chercheurs, collectifs citoyens et inventeurs du Concours Lépine ont bâti des solutions concrètes et durables. Explorez nos
+          <strong>5 salles thématiques</strong> (expositions permanentes, collections insolites et pavillon éphémère) avec <strong>Linus Torvalds</strong> et cassez les blocs corrompus pour restaurer chaque archive.
         </p>
         <div class="intro-pillars">
           <div class="pillar">
             <span class="pillar-num">01</span>
-            <strong>Explorez 4 ailes</strong>
-            <p>Hall 2006, Concours Lépine, Salon Planète et Rotonde 2046.</p>
+            <strong>5 Salles &amp; Expo Éphémère</strong>
+            <p>Hall 2026, Collections Insolites, Transition Planète, Horizon 2046 et Pavillon Temporaire rotatif.</p>
           </div>
           <div class="pillar">
             <span class="pillar-num">02</span>
-            <strong>Cassez les blocs d'oubli</strong>
-            <p>Restaurez chaque œuvre via un Casse-Site avec power-ups CSS et HTML.</p>
+            <strong>4 Visites Guidées</strong>
+            <p>Parcours commentés étape par étape par Linus Torvalds avec cartels d'inventaire et audioguide.</p>
           </div>
           <div class="pillar">
             <span class="pillar-num">03</span>
-            <strong>Démolissez le site</strong>
-            <p>Activez « CASSE-SITE » à tout moment pour pulvériser les vrais éléments du site.</p>
+            <strong>Défi Casse-Site</strong>
+            <p>Restaurez les œuvres au casse-briques ou activez CASSE-SITE pour pulvériser le DOM réel.</p>
           </div>
         </div>
         <div class="intro-actions">
-          <button id="btn-start-museum" class="primary-btn btn-lg">Entrer dans le Chrono-Musée &gt;</button>
-          <button id="btn-start-tour" class="secondary-btn btn-lg">Lancer la visite guidée</button>
+          <button id="btn-start-museum" class="primary-btn btn-lg">Entrer en visite libre &gt;</button>
+          <button id="btn-start-tour" class="secondary-btn btn-lg">Choisir une visite guidée</button>
         </div>
       </div>
     </div>

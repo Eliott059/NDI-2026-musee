@@ -1,30 +1,31 @@
-# Chrono-Musée 2046 — La Mémoire Brisée
+# Chrono-Musée 2046 — Les Réussites de l'Humanité (2026–2046)
 
-Projet réalisé pour **La Nuit de l'Info 2026 (20e édition)** combinant le **sujet national** et le **défi Casse-site**.
+Projet réalisé pour **La Nuit de l'Info 2026** combinant le **sujet national** (Musée des Réussites de l'Humanité) et le **défi Casse-site**.
 
 ## Concept
 
-Projetés en **2046** par une obscure IA, vous revenez en **2026** pour bâtir le **Musée des Réussites de l'Humanité (2006–2046)** en **2D isométrique rétro pixel-art** directement dans le navigateur. Mais vos souvenirs du futur commencent déjà à s'effacer…
+Projetés en **2046** par une obscure IA, vous revenez en **2026** pour bâtir un **musée 2D isométrique rétro 16-bit** documentant de manière réaliste les avancées scientifiques, écologiques et citoyennes entre **2026 et 2046**.
 
-- **Musée 2D isométrique rétro 16-bit (HTML5 Canvas)** : 4 ailes thématiques (*Hall d'Honneur 2006–2026*, *Galerie Lépine & Inventions*, *Salon Planète & Collectifs*, *Rotonde du Futur 2046*), 6 tableaux accrochés aux murs et 4 vitrines centrales, mini-carte, déplacement clavier (ZQSD / flèches) + clic sur le sol.
+- **5 salles thématiques réalistes** :
+  - **Hall d'Accueil — An Zéro 2026** (Exposition permanente)
+  - **Galerie des Collections Insolites (2027–2033)** (Concours Lépine, biomimétisme & sérendipité)
+  - **Salon Transition & Collectifs (2028–2037)** (Villes-éponges, cargos véliques, dessalement passif, rail léger)
+  - **Rotonde Sciences & Horizon 2046 (2038–2046)** (Batteries sodium-lignine, archivage ADN/silice, prothèses open-source, Babelia)
+  - **Pavillon des Expositions Éphémères (Sud)** : **2 cycles temporaires interchangeables en direct** (*Objets Réparés & Low-Tech* vs *Hasards Heureux de Laboratoire*) qui renouvellent physiquement les tableaux et la vitrine de la salle.
+- **4 Visites Guidées thématiques avec Linus Torvalds** : parcours étape par étape avec fil d'Ariane doré, commentaires de guide, cartels d'inventaire (`INV-2030-I02`, matériaux & supports) et synthèse audio.
 - **Double mécanique Défi Casse-site** :
-  1. **Casse-Souvenir** : Chaque œuvre effacée est verrouillée par des briques de code HTML/CSS corrompu. Cassez-les à la balle (avec combos et power-ups web `CTRL+V` multi-balle, `width:200%`, `!important` perforante, `z-index:9999` bouclier) pour révéler l'œuvre cachée derrière et la restaurer dans le musée.
-  2. **Mode CASSE-SITE TOTAL** : Un bouton dans la barre du haut scanne les **vrais éléments DOM de l'interface** (`getBoundingClientRect()`) et les transforme en briques destructibles en direct. Un clic sur **Réparer le site (Ctrl+Z)** reconstruit toute la page.
-- **Visite guidée & Accessibilité** : Guide pixel-art **Linus Torvalds** avec fil d'Ariane doré, catalogue accessible des 10 œuvres, mode **Contraste+**, et **audioguide vocal** natif (Web Speech API).
+  1. **Casse-Souvenir** : casse-briques sur des blocs de code corrompu pour restaurer chaque archive et débloquer son cartel complet.
+  2. **Mode CASSE-SITE TOTAL** : pulvérise les vrais éléments DOM de l'interface en direct, avec réparation en un clic (`Ctrl+Z`).
 
-## Lancer le projet en local
+## Lancer en local
 
 ```bash
 npm install
 npm run dev
 ```
 
-Puis ouvrez `http://localhost:5173`.
-
-## Build de production (hébergement statique)
+## Build de production
 
 ```bash
 npm run build
 ```
-
-Le dossier `dist/` est 100 % autonome (zéro backend requis) et peut être déployé directement sur **GitHub Pages**, **Vercel** ou **Netlify**.
