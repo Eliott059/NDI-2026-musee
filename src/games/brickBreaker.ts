@@ -216,6 +216,23 @@ export class BrickBreakerGame {
     this.initLevel();
   }
 
+  /** Instant win shortcut for live demos (destroys remaining bricks with particles) */
+  public forceWin() {
+    if (this.finished) return;
+    for (const br of this.bricks) {
+      if (br.alive) {
+        br.alive = false;
+        this.score += 100;
+        this.spawnBrickExplosion(br, '+100');
+      }
+    }
+    this.shake = 6;
+    this.finished = true;
+    this.cb.onHudUpdate(this.score, this.combo, this.lives);
+    sound.victory();
+    this.cb.onWin(this.score);
+  }
+
   private handleMouseMove(e: MouseEvent) {
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = this.canvas.width / rect.width;
@@ -248,6 +265,10 @@ export class BrickBreakerGame {
     if (e.key === ' ') {
       e.preventDefault();
       this.launchStuckBalls();
+    }
+    if (e.key === 'k' || e.key === 'K' || e.key === 'F9') {
+      e.preventDefault();
+      this.forceWin();
     }
   }
 

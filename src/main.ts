@@ -32,6 +32,54 @@ import { BrickBreakerGame } from './games/brickBreaker';
 import { DomDestroyerMode } from './games/domDestroyer';
 
 const STORAGE_KEY = 'chrono_musee_2046_restored_v2';
+const COOKIE_NAME = 'chrono_musee_progress';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+interface SavedProgress {
+  restored: string[];
+  season: EphemeralSeasonId;
+  highContrast: boolean;
+}
+
+function readProgressCookie(): SavedProgress | null {
+  try {
+    const parts = document.cookie ? document.cookie.split('; ') : [];
+    for (const part of parts) {
+      const eq = part.indexOf('=');
+      if (eq === -1) continue;
+      const k = part.slice(0, eq);
+      if (k === COOKIE_NAME) {
+        const raw = decodeURIComponent(part.slice(eq + 1));
+        const parsed = JSON.parse(raw) as Partial<SavedProgress>;
+        return {
+          restored: Array.isArray(parsed.restored) ? parsed.restored : [],
+          season: parsed.season === 'labo' ? 'labo' : 'lowtech',
+          highContrast: Boolean(parsed.highContrast),
+        };
+      }
+    }
+  } catch {
+    // Fallback to localStorage below
+  }
+  return null;
+}
+
+function writeProgressCookie(data: SavedProgress) {
+  try {
+    const encoded = encodeURIComponent(JSON.stringify(data));
+    document.cookie = `${COOKIE_NAME}=${encoded}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+  } catch {
+    // Ignore cookie errors in restricted contexts
+  }
+}
+
+function clearProgressCookie() {
+  try {
+    document.cookie = `${COOKIE_NAME}=; max-age=0; path=/; SameSite=Lax`;
+  } catch {
+    // Ignore
+  }
+}
 
 // ── DOM References ────────────────────────────────────────────────────────────
 const canvas = document.getElementById('museum-canvas') as HTMLCanvasElement;
@@ -132,7 +180,8 @@ const btnRepairSite = document.getElementById('btn-repair-site')!;
 const wingButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.wing-pill'));
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let activeSeason: EphemeralSeasonId = 'lowtech';
+const savedCookie = readProgressCookie();
+let activeSeason: EphemeralSeasonId = savedCookie?.season ?? 'lowtech';
 let activeExhibits: Exhibit[] = getActiveExhibits(activeSeason);
 const restoredIds = loadRestoredIds();
 const hallSpawn = getWingById('hall').spawn;
@@ -217,7 +266,7 @@ let activeTourIndex = 0;
 let activeExhibit: Exhibit | null = null;
 let activeCatalogFilter: 'all' | ExhibitionType = 'all';
 let currentWing: WingId = 'hall';
-let highContrast = false;
+let highContrast = savedCookie?.highContrast ?? false;
 let stepSoundCooldown = 0;
 
 let activeBreaker: BrickBreakerGame | null = null;
@@ -234,6 +283,10 @@ function loadRestoredIds(): Set<string> {
   const base = new Set<string>(
     ALL_EXHIBITS.filter((e) => e.initiallyRestored).map((e) => e.id)
   );
+  if (savedCookie) {
+    savedCookie.restored.forEach((id) => base.add(id));
+    return base;
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -246,9 +299,15 @@ function loadRestoredIds(): Set<string> {
   return base;
 }
 
-function saveRestoredIds() {
+function saveProgress() {
+  const payload: SavedProgress = {
+    restored: Array.from(restoredIds),
+    season: activeSeason,
+    highContrast,
+  };
+  writeProgressCookie(payload);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(restoredIds)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload.restored));
   } catch {
     // Ignore storage errors
   }
@@ -314,6 +373,7 @@ function setEphemeralSeason(season: EphemeralSeasonId, announce = true) {
   }
 
   const seasonDef = EPHEMERAL_SEASONS.find((s) => s.id === season)!;
+  saveProgress();
   if (announce) {
     spawnWorldSparks(12.8, 21.8, '#c084fc', 30);
     guideTitleEl.textContent = 'Linus Torvalds · Pavillon Éphémère';
@@ -532,7 +592,7 @@ function openBreakerModal(ex: Exhibit) {
     onWin: (score) => {
       const wasNew = !restoredIds.has(ex.id);
       restoredIds.add(ex.id);
-      saveRestoredIds();
+      saveProgress();
       updateMemoryHud();
       spawnWorldSparks(ex.x, ex.y, ex.accent, 42);
 
@@ -724,7 +784,13 @@ filterTabs.forEach((tab) => {
 btnResetProgress.addEventListener('click', () => {
   restoredIds.clear();
   ALL_EXHIBITS.filter((e) => e.initiallyRestored).forEach((e) => restoredIds.add(e.id));
-  saveRestoredIds();
+  clearProgressCookie();
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+  saveProgress();
   updateMemoryHud();
   renderCatalogGrid();
   sound.repair();
@@ -734,6 +800,7 @@ btnA11y.addEventListener('click', () => {
   highContrast = !highContrast;
   document.body.classList.toggle('high-contrast', highContrast);
   btnA11y.setAttribute('aria-pressed', String(highContrast));
+  saveProgress();
   sound.click();
 });
 
@@ -910,6 +977,16 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
+// Sync initial state from cookie (ephemeral tour list, high contrast, HUD)
+if (highContrast) {
+  document.body.classList.add('high-contrast');
+  btnA11y.setAttribute('aria-pressed', 'true');
+}
+const initEphTour = GUIDED_TOURS.find((t) => t.id === 'ephemere');
+if (initEphTour) {
+  initEphTour.requiredSeason = activeSeason;
+  initEphTour.exhibitIds = activeExhibits.filter((e) => e.wing === 'ephemere').map((e) => e.id);
+}
 updateMemoryHud();
 syncRoomBanner('hall');
 
