@@ -402,10 +402,10 @@ body {
   color: var(--ink);
 }
 
-/* Interact Prompt (placed cleanly top-center, zero overlap with RPG dialog!) */
+/* Interact Prompt (sits cleanly below the room banner & wing switcher row) */
 .interact-prompt {
   position: fixed;
-  top: 76px;
+  top: 124px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
