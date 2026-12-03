@@ -3,14 +3,18 @@ import { sound } from '../audio/sound';
 import { getArtifactSprite, getPaintingSprite } from '../engine/pixelArt';
 
 type PowerUpKind = 'multi' | 'wide' | 'pierce' | 'shield';
+type BrickRole = 'obstacle' | 'material' | 'property' | 'eureka';
 
 interface Brick {
+  row: number;
+  col: number;
   x: number;
   y: number;
   w: number;
   h: number;
   hp: number;
   maxHp: number;
+  role: BrickRole;
   label: string;
   color: string;
   alive: boolean;
@@ -54,6 +58,13 @@ export interface BreakerCallbacks {
   onGameOver: (score: number) => void;
 }
 
+const ROLE_COLORS: Record<BrickRole, string> = {
+  obstacle: '#e11d48',
+  material: '#38bdf8',
+  property: '#4da870',
+  eureka: '#e8b04b',
+};
+
 export class BrickBreakerGame {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -66,6 +77,7 @@ export class BrickBreakerGame {
   private finished = false;
 
   private bricks: Brick[] = [];
+  private unlockedWords: string[] = [];
   private balls: Ball[] = [];
   private powerups: PowerUp[] = [];
   private particles: Particle[] = [];
@@ -113,6 +125,7 @@ export class BrickBreakerGame {
   private initLevel() {
     const W = this.canvas.width;
     this.bricks = [];
+    this.unlockedWords = [];
     this.powerups = [];
     this.particles = [];
     this.score = 0;
@@ -126,35 +139,66 @@ export class BrickBreakerGame {
     this.finished = false;
 
     const cols = 6;
-    const rows = this.exhibit.difficulty === 1 ? 4 : this.exhibit.difficulty === 2 ? 5 : 5;
-    const padX = 42;
+    const rows = this.exhibit.difficulty === 1 ? 4 : 5;
+    const padX = 36;
     const gap = 8;
     const brickW = (W - padX * 2 - gap * (cols - 1)) / cols;
     const brickH = 29;
-    const startY = 64;
+    const startY = 58;
 
-    const palette = ['#f43f5e', '#a855f7', '#3b82f6', '#06b6d4', '#f59e0b'];
-    const tags = this.exhibit.corruptedTags;
+    const obstacles = this.exhibit.obstacles;
+    const materials = this.exhibit.materialWords;
+    const properties = this.exhibit.propertyWords;
+
+    const eurekaRow = Math.floor(rows / 2);
+    const eurekaCol = Math.floor(cols / 2);
+
+    let obsIdx = 0;
+    let matIdx = 0;
+    let propIdx = 0;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        // Leave subtle architectural notches on harder levels for fun ricochets
-        if (this.exhibit.difficulty === 3 && r === 2 && (c === 2 || c === 3)) {
-          continue;
+        let role: BrickRole;
+        let label: string;
+        let hp = 1;
+
+        if (r === eurekaRow && c === eurekaCol) {
+          role = 'eureka';
+          label = this.exhibit.eurekaWord;
+          hp = 1;
+        } else if (r === 0) {
+          role = 'obstacle';
+          label = obstacles[obsIdx % obstacles.length];
+          obsIdx++;
+          hp = this.exhibit.difficulty >= 2 && (c === 1 || c === 4) ? 2 : 1;
+        } else if (r === 1) {
+          role = 'material';
+          label = materials[matIdx % materials.length];
+          matIdx++;
+          hp = this.exhibit.difficulty === 3 && (c === 0 || c === 5) ? 2 : 1;
+        } else {
+          role = 'property';
+          label = properties[propIdx % properties.length];
+          propIdx++;
+          hp = 1;
         }
-        const armored =
-          (this.exhibit.difficulty >= 2 && r === 0 && (c === 1 || c === 4)) ||
-          (this.exhibit.difficulty === 3 && r === 1 && (c === 0 || c === 5));
-        const hp = armored ? 2 : 1;
+
+        const color =
+          role === 'property' && r % 2 === 1 ? '#b47ef0' : ROLE_COLORS[role];
+
         this.bricks.push({
+          row: r,
+          col: c,
           x: padX + c * (brickW + gap),
           y: startY + r * (brickH + gap),
           w: brickW,
           h: brickH,
           hp,
           maxHp: hp,
-          label: tags[(r * cols + c) % tags.length],
-          color: armored ? '#e2e8f0' : palette[r % palette.length],
+          role,
+          label,
+          color,
           alive: true,
           hitFlash: 0,
         });
@@ -216,13 +260,15 @@ export class BrickBreakerGame {
     this.initLevel();
   }
 
-  /** Instant win shortcut for live demos (destroys remaining bricks with particles) */
   public forceWin() {
     if (this.finished) return;
     for (const br of this.bricks) {
       if (br.alive) {
         br.alive = false;
         this.score += 100;
+        if (br.role !== 'obstacle' && !this.unlockedWords.includes(br.label)) {
+          this.unlockedWords.push(br.label);
+        }
         this.spawnBrickExplosion(br, '+100');
       }
     }
@@ -291,6 +337,44 @@ export class BrickBreakerGame {
     }
   }
 
+  private destroyBrick(br: Brick, fromEureka = false) {
+    if (!br.alive) return;
+    br.alive = false;
+    const gained = (br.role === 'eureka' ? 250 : br.role === 'obstacle' ? 150 : 100) * this.combo;
+    this.score += gained;
+    this.combo = Math.min(12, this.combo + 1);
+    this.shake = br.role === 'eureka' ? 9 : 5;
+
+    if (br.role !== 'obstacle' && !this.unlockedWords.includes(br.label)) {
+      this.unlockedWords.push(br.label);
+    }
+
+    const popup =
+      br.role === 'eureka'
+        ? 'EUREKA !'
+        : br.role === 'obstacle'
+          ? 'OBSTACLE BRISÉ'
+          : `+${gained}`;
+
+    this.spawnBrickExplosion(br, popup);
+    if (!fromEureka) {
+      sound.brickHit(this.combo, true);
+      this.maybeDropPowerup(br);
+    }
+
+    // Eureka brick triggers a cross shockwave breaking neighboring bricks!
+    if (br.role === 'eureka') {
+      sound.powerup();
+      for (const other of this.bricks) {
+        if (!other.alive) continue;
+        const dist = Math.abs(other.row - br.row) + Math.abs(other.col - br.col);
+        if (dist === 1) {
+          this.destroyBrick(other, true);
+        }
+      }
+    }
+  }
+
   private update(dt: number) {
     if (this.finished) {
       this.updateParticles(dt);
@@ -300,12 +384,10 @@ export class BrickBreakerGame {
     const W = this.canvas.width;
     const H = this.canvas.height;
 
-    // Keyboard paddle control
     const speed = 560;
     if (this.keys.left) this.paddleX -= speed * dt;
     if (this.keys.right) this.paddleX += speed * dt;
 
-    // Power-up timers
     if (this.wideTimer > 0) {
       this.wideTimer = Math.max(0, this.wideTimer - dt);
       this.paddleW = this.basePaddleW * 1.58;
@@ -321,12 +403,10 @@ export class BrickBreakerGame {
       Math.min(W - this.paddleW * 0.5 - 8, this.paddleX)
     );
 
-    // Update bricks hit flash
     for (const br of this.bricks) {
       if (br.hitFlash > 0) br.hitFlash = Math.max(0, br.hitFlash - dt * 6);
     }
 
-    // Update balls
     for (let i = this.balls.length - 1; i >= 0; i--) {
       const b = this.balls[i];
       if (b.stuck) {
@@ -341,7 +421,6 @@ export class BrickBreakerGame {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      // Wall bounce
       if (b.x - b.r < 8) {
         b.x = 8 + b.r;
         b.vx = Math.abs(b.vx);
@@ -357,14 +436,12 @@ export class BrickBreakerGame {
         sound.wallHit();
       }
 
-      // Bottom shield bounce
       if (this.shieldTimer > 0 && b.y + b.r >= H - 10 && b.vy > 0) {
         b.y = H - 10 - b.r;
         b.vy = -Math.abs(b.vy);
         sound.paddleHit();
       }
 
-      // Paddle collision
       const pLeft = this.paddleX - this.paddleW * 0.5;
       const pRight = this.paddleX + this.paddleW * 0.5;
       if (
@@ -385,7 +462,6 @@ export class BrickBreakerGame {
         sound.paddleHit();
       }
 
-      // Brick collisions
       for (const br of this.bricks) {
         if (!br.alive) continue;
         const closestX = Math.max(br.x, Math.min(b.x, br.x + br.w));
@@ -406,14 +482,7 @@ export class BrickBreakerGame {
           br.hp -= this.pierceTimer > 0 ? 2 : 1;
           br.hitFlash = 1;
           if (br.hp <= 0) {
-            br.alive = false;
-            const gained = 100 * this.combo;
-            this.score += gained;
-            this.combo = Math.min(12, this.combo + 1);
-            this.shake = 5;
-            sound.brickHit(this.combo, true);
-            this.spawnBrickExplosion(br, `+${gained}`);
-            this.maybeDropPowerup(br);
+            this.destroyBrick(br, false);
           } else {
             this.score += 40;
             this.shake = 2.5;
@@ -424,13 +493,11 @@ export class BrickBreakerGame {
         }
       }
 
-      // Ball fell off bottom
       if (b.y - b.r > H + 10) {
         this.balls.splice(i, 1);
       }
     }
 
-    // Lose life if no balls left
     if (this.balls.length === 0) {
       this.lives -= 1;
       this.combo = 1;
@@ -444,7 +511,6 @@ export class BrickBreakerGame {
       this.resetBall();
     }
 
-    // Update falling powerups
     for (let i = this.powerups.length - 1; i >= 0; i--) {
       const pw = this.powerups[i];
       pw.y += pw.vy * dt;
@@ -467,7 +533,6 @@ export class BrickBreakerGame {
 
     this.updateParticles(dt);
 
-    // Check victory
     if (this.bricks.every((b) => !b.alive)) {
       this.finished = true;
       sound.victory();
@@ -476,12 +541,13 @@ export class BrickBreakerGame {
   }
 
   private maybeDropPowerup(br: Brick) {
-    if (Math.random() > 0.28) return;
+    const chance = br.role === 'obstacle' ? 0.42 : 0.24;
+    if (Math.random() > chance) return;
     const pool: { kind: PowerUpKind; label: string; color: string }[] = [
-      { kind: 'multi', label: 'CTRL+V', color: '#38bdf8' },
-      { kind: 'wide', label: 'width:200%', color: '#34d399' },
-      { kind: 'pierce', label: '!important', color: '#f59e0b' },
-      { kind: 'shield', label: 'z-index:9999', color: '#c084fc' },
+      { kind: 'multi', label: 'MULTI-BALLE', color: '#38bdf8' },
+      { kind: 'wide', label: 'RAQUETTE XL', color: '#4da870' },
+      { kind: 'pierce', label: 'PERFORANTE', color: '#e8b04b' },
+      { kind: 'shield', label: 'BOUCLIER', color: '#c084fc' },
     ];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     this.powerups.push({
@@ -498,8 +564,7 @@ export class BrickBreakerGame {
       const src = this.balls[0];
       if (src) {
         const sp = Math.hypot(src.vx, src.vy) || 420;
-        const angles = [-0.55, 0.55];
-        for (const a of angles) {
+        for (const a of [-0.55, 0.55]) {
           if (this.balls.length >= 6) break;
           this.balls.push({
             x: src.x,
@@ -544,9 +609,9 @@ export class BrickBreakerGame {
       vx: 0,
       vy: -55,
       size: 12,
-      color: '#fef08a',
-      life: 0.75,
-      maxLife: 0.75,
+      color: br.role === 'eureka' ? '#ffe07d' : '#fef08a',
+      life: 0.8,
+      maxLife: 0.8,
       text: scoreText,
     });
   }
@@ -576,112 +641,113 @@ export class BrickBreakerGame {
     ctx.fillStyle = '#140f20';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle retro CRT horizontal scanlines
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     for (let sy = 0; sy < H; sy += 4) {
       ctx.fillRect(0, sy, W, 2);
     }
 
-    // Subtle browser window frame behind bricks (the "website page" being revealed!)
+    // Museum dossier backdrop revealed behind the property bricks
     const aliveCount = this.bricks.filter((b) => b.alive).length;
     const revealRatio = 1 - aliveCount / Math.max(1, this.bricks.length);
 
     ctx.save();
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.fillStyle = '#1d1629';
+    ctx.strokeStyle = 'rgba(232, 176, 75, 0.32)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(24, 24, W - 48, 260, 12);
+    ctx.roundRect(22, 18, W - 44, 286, 8);
     ctx.fill();
     ctx.stroke();
 
-    // Fake browser chrome dots
-    ctx.fillStyle = '#f43f5e';
-    ctx.beginPath();
-    ctx.arc(42, 40, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(57, 40, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.arc(72, 40, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(148,163,184,0.55)';
-    ctx.font = '600 11px "JetBrains Mono", monospace';
+    // Top inventory header inside card
+    ctx.fillStyle = 'rgba(232, 176, 75, 0.72)';
+    ctx.font = '700 10.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`https://chrono-musee.2046/oeuvres/${this.exhibit.id}`, 92, 44);
+    ctx.fillText(`DOSSIER MUSÉAL · ${this.exhibit.inventoryNo}`, 36, 38);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#63c5ea';
+    ctx.fillText(`RECONSTITUTION : ${Math.round(revealRatio * 100)}%`, W - 36, 38);
 
-    // Revealed exhibit pixel-art & info underneath the bricks
-    ctx.globalAlpha = 0.25 + revealRatio * 0.75;
+    // Revealed exhibit pixel-art & title underneath the bricks
+    ctx.globalAlpha = 0.22 + revealRatio * 0.78;
     ctx.imageSmoothingEnabled = false;
     const artSprite =
       this.exhibit.display === 'pedestal'
         ? getArtifactSprite(this.exhibit.artifactKind)
         : getPaintingSprite(this.exhibit.artifactKind);
-    const aw = this.exhibit.display === 'pedestal' ? 68 : 88;
-    const ah = 66;
-    ctx.drawImage(artSprite, Math.round(W * 0.5 - aw * 0.5), 86, aw, ah);
+    const aw = this.exhibit.display === 'pedestal' ? 66 : 86;
+    const ah = 64;
+    ctx.drawImage(artSprite, Math.round(W * 0.5 - aw * 0.5), 92, aw, ah);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = this.exhibit.accent;
-    ctx.font = '700 13px "JetBrains Mono", monospace';
-    ctx.fillText(`${this.exhibit.year} · ${this.exhibit.category.toUpperCase()}`, W * 0.5, 186);
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.fillText(`${this.exhibit.year} · ${this.exhibit.category.toUpperCase()}`, W * 0.5, 180);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 22px "Space Grotesk", sans-serif';
-    ctx.fillText(this.exhibit.title, W * 0.5, 218);
+    ctx.fillStyle = '#fdf8ea';
+    ctx.font = '700 21px "Space Grotesk", sans-serif';
+    ctx.fillText(this.exhibit.title, W * 0.5, 210);
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '400 13px "Space Grotesk", sans-serif';
-    ctx.fillText(this.exhibit.subtitle, W * 0.5, 244);
+    ctx.fillStyle = '#c8bdd4';
+    ctx.font = '400 12.5px "Space Grotesk", sans-serif';
+    ctx.fillText(this.exhibit.subtitle, W * 0.5, 234);
 
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '600 11px "JetBrains Mono", monospace';
-    ctx.fillText(`MÉMOIRE DÉFRAGMENTÉE : ${Math.round(revealRatio * 100)}%`, W * 0.5, 270);
+    // Live unlocked properties ribbon at bottom of dossier card
+    ctx.globalAlpha = 0.92;
+    const recent = this.unlockedWords.slice(-6);
+    if (recent.length > 0) {
+      ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      const tagLine = recent.map((w) => `[${w}]`).join('  ');
+      ctx.fillStyle = '#e8b04b';
+      ctx.fillText(`PROPRIÉTÉS LIBÉRÉES : ${tagLine}`, W * 0.5, 286);
+    } else {
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(200, 189, 212, 0.55)';
+      ctx.fillText('BRISEZ LES OBSTACLES ET LIBÉREZ LES PROPRIÉTÉS DE CETTE ŒUVRE', W * 0.5, 286);
+    }
     ctx.restore();
 
-    // Draw corrupted web bricks
+    // Draw exhibit-property bricks
     for (const br of this.bricks) {
       if (!br.alive) continue;
       ctx.save();
       ctx.fillStyle = br.hitFlash > 0.2 ? '#ffffff' : br.color;
-      ctx.beginPath();
-      ctx.roundRect(br.x, br.y, br.w, br.h, 6);
-      ctx.fill();
+      ctx.fillRect(br.x, br.y, br.w, br.h);
 
-      // Inner dark code-badge styling
-      ctx.fillStyle = 'rgba(9, 14, 29, 0.72)';
-      ctx.beginPath();
-      ctx.roundRect(br.x + 2, br.y + 2, br.w - 4, br.h - 4, 4);
-      ctx.fill();
+      // Inner retro dark plate
+      ctx.fillStyle =
+        br.role === 'eureka' ? 'rgba(42, 29, 10, 0.85)' : 'rgba(18, 13, 28, 0.82)';
+      ctx.fillRect(br.x + 2, br.y + 2, br.w - 4, br.h - 4);
 
-      // Left accent bar
+      // Left role strip (and gold frame for Eureka breakthrough brick)
       ctx.fillStyle = br.color;
       ctx.fillRect(br.x + 2, br.y + 2, 5, br.h - 4);
+      if (br.role === 'eureka') {
+        ctx.strokeStyle = '#ffe07d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(br.x + 1, br.y + 1, br.w - 2, br.h - 2);
+      }
 
-      // Crack lines if armored & damaged
+      // Crack lines if 2-HP obstacle/material is damaged
       if (br.maxHp > 1 && br.hp === 1) {
         ctx.strokeStyle = '#fb7185';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(br.x + br.w * 0.25, br.y + 2);
         ctx.lineTo(br.x + br.w * 0.45, br.y + br.h * 0.55);
-        ctx.lineTo(br.x + br.w * 0.7, br.y + br.h - 2);
+        ctx.lineTo(br.x + br.w * 0.72, br.y + br.h - 2);
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = br.role === 'eureka' ? '#ffe07d' : '#fdf8ea';
+      ctx.font = '700 10.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(br.label, br.x + br.w * 0.5 + 2, br.y + br.h * 0.5);
       ctx.restore();
     }
 
-    // Bottom z-index:9999 shield
+    // Bottom shield
     if (this.shieldTimer > 0) {
       ctx.save();
       ctx.strokeStyle = '#c084fc';
@@ -695,18 +761,16 @@ export class BrickBreakerGame {
       ctx.restore();
     }
 
-    // Falling CSS/HTML powerups
+    // Falling powerups
     for (const pw of this.powerups) {
       ctx.save();
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#181224';
       ctx.strokeStyle = pw.color;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(pw.x - 42, pw.y - 11, 84, 22, 11);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(pw.x - 44, pw.y - 11, 88, 22);
+      ctx.strokeRect(pw.x - 44, pw.y - 11, 88, 22);
       ctx.fillStyle = pw.color;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(pw.label, pw.x, pw.y);
@@ -721,21 +785,18 @@ export class BrickBreakerGame {
       this.paddleX + this.paddleW * 0.5,
       this.paddleY
     );
-    pGrad.addColorStop(0, '#38bdf8');
-    pGrad.addColorStop(0.5, this.pierceTimer > 0 ? '#f59e0b' : '#f5b942');
-    pGrad.addColorStop(1, '#38bdf8');
+    pGrad.addColorStop(0, '#63c5ea');
+    pGrad.addColorStop(0.5, this.pierceTimer > 0 ? '#f59e0b' : '#e8b04b');
+    pGrad.addColorStop(1, '#63c5ea');
     ctx.fillStyle = pGrad;
-    ctx.shadowColor = this.pierceTimer > 0 ? '#f59e0b' : '#38bdf8';
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.roundRect(
+    ctx.shadowColor = this.pierceTimer > 0 ? '#f59e0b' : '#63c5ea';
+    ctx.shadowBlur = 12;
+    ctx.fillRect(
       this.paddleX - this.paddleW * 0.5,
       this.paddleY,
       this.paddleW,
-      this.paddleH,
-      7
+      this.paddleH
     );
-    ctx.fill();
     ctx.restore();
 
     // Balls + trails
@@ -745,15 +806,15 @@ export class BrickBreakerGame {
         const a = (t + 1) / (b.trail.length + 1);
         ctx.fillStyle =
           this.pierceTimer > 0
-            ? `rgba(245, 158, 11, ${a * 0.45})`
-            : `rgba(56, 189, 248, ${a * 0.35})`;
+            ? `rgba(232, 176, 75, ${a * 0.45})`
+            : `rgba(99, 197, 234, ${a * 0.35})`;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, b.r * a * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.save();
-      ctx.fillStyle = this.pierceTimer > 0 ? '#fde047' : '#ffffff';
-      ctx.shadowColor = this.pierceTimer > 0 ? '#f59e0b' : '#38bdf8';
+      ctx.fillStyle = this.pierceTimer > 0 ? '#ffe07d' : '#fdf8ea';
+      ctx.shadowColor = this.pierceTimer > 0 ? '#e8b04b' : '#63c5ea';
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
@@ -761,9 +822,8 @@ export class BrickBreakerGame {
       ctx.restore();
     }
 
-    // Hint when ball is stuck
     if (this.balls.some((b) => b.stuck)) {
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.fillStyle = 'rgba(253, 248, 234, 0.88)';
       ctx.font = '600 13px "Space Grotesk", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Cliquez ou appuyez sur ESPACE pour lancer la balle !', W * 0.5, 368);
@@ -776,7 +836,7 @@ export class BrickBreakerGame {
       ctx.globalAlpha = a;
       ctx.fillStyle = p.color;
       if (p.text) {
-        ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(p.text, p.x, p.y);
       } else {

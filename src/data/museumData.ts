@@ -75,7 +75,14 @@ export interface Exhibit {
   artifactKind: ArtifactKind;
   initiallyRestored: boolean;
   difficulty: 1 | 2 | 3;
-  corruptedTags: string[];
+  /** Obstacles / problems solved by the exhibit (armored red bricks) */
+  obstacles: string[];
+  /** Materials & scientific components defining the exhibit (cyan bricks) */
+  materialWords: string[];
+  /** Defining properties, numbers, origin & impact words (gold/emerald bricks) */
+  propertyWords: string[];
+  /** Core breakthrough keyword for the explosive Eureka brick */
+  eurekaWord: string;
 }
 
 export interface GuidedTourDef {
@@ -263,7 +270,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'reparabilite',
     initiallyRestored: true,
     difficulty: 1,
-    corruptedTags: ['<repair>', '2026_ACT', 'MODULAR', 'NO_GLUE', 'OPEN_HW', 'FIX_IT'],
+    obstacles: ['JETABLE', 'COLLÉ', 'OBSOLÈTE', 'DÉCHETS'],
+    materialWords: ['BATTERIE', 'VIS TORX', 'MODULAIRE', 'SCHÉMAS', 'PIÈCES 10A', 'OUTILS'],
+    propertyWords: ['2026', 'EUROPE', 'RÉPARABLE', '11 ANS', '-40% E-WASTE', 'ATELIERS', 'DROIT', 'OUVERT', 'DURABLE', 'SOBRIÉTÉ'],
+    eurekaWord: 'RÉPARER',
   },
   {
     id: 'communs-ia-2026',
@@ -292,7 +302,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'communs',
     initiallyRestored: true,
     difficulty: 1,
-    corruptedTags: ['<commons>', 'GIT_2026', 'OPEN_DATA', 'MIRROR', 'PUBLIC', 'AUDIT'],
+    obstacles: ['MONOPOLE', 'PAYWALL', 'OPAQUE', 'CLOUD CLOS'],
+    materialWords: ['SERVEUR', 'OPTIQUE', 'MIROIRS', 'OPEN-HW', 'HORS-LIGNE', 'CODE LIBRE'],
+    propertyWords: ['2026', 'COMMUNS', 'SAVOIR', 'AUDIT', 'PUBLIC', 'CARTES', 'WIKI', 'CLIMAT', 'PARTAGE', 'FIABLE'],
+    eurekaWord: 'COMMUNS',
   },
 
   // ── AILE OUEST : GALERIE DES COLLECTIONS INSOLITES (2027–2033) ──────────────
@@ -323,7 +336,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'droplet',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['404_H2O', '<canvas>', 'DRY_ERR', 'NULL_DROP', 'MIST.css', 'LEPINE'],
+    obstacles: ['SÉCHERESSE', 'ARIDE', 'PÉNURIE', 'SOIF'],
+    materialWords: ['MEMBRANE', 'BAMBOU', 'HYDROPHILE', 'RIGOLES', 'TOILE', 'ROSÉE'],
+    propertyWords: ['2028', 'LÉPINE', '35L / NUIT', '0 WATT', 'SCARABÉE', 'NAMIB', 'MARSEILLE', 'FABLAB', 'AUTONOMIE', 'LIBRE'],
+    eurekaWord: 'BIOMIMÉTIQUE',
   },
   {
     id: 'mycopierre',
@@ -352,7 +368,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'cube',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['CRACK.css', '<div>', 'CALCITE', 'SPORE_JS', 'PATCH_30', 'REPAIR'],
+    obstacles: ['FISSURES', 'CIMENT CO2', 'ÉROSION', 'TRAVAUX'],
+    materialWords: ['BACILLUS', 'SPORES', 'CALCITE', 'ARGILE', 'LACTATE', 'BÉTON'],
+    propertyWords: ['2030', 'PLUIE', '72 HEURES', 'PONTS', '+40 ANS', 'DELFT', 'LYON', 'VIVANT', 'RECYCLÉ', 'SOLIDE'],
+    eurekaWord: 'CALCIFICATION',
   },
   {
     id: 'brique-cafe',
@@ -381,7 +400,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'coffee',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['BIOCHAR', 'CAFE_31', 'DECIBEL', '<audio>', 'SAND_404', 'BRICK'],
+    obstacles: ['BRUIT 80DB', 'SABLE RARE', 'DÉCHETS', 'ÉCHO'],
+    materialWords: ['MARC CAFÉ', 'BIOCHAR', 'ARGILE', 'CHANVRE', 'PYROLYSE', 'BRIQUE'],
+    propertyWords: ['2031', 'SILENCE', '-75% BRUIT', 'ÉCOLES', 'RMIT', 'CARRIÈRES', 'RECYCLÉ', 'ACOUSTIQUE', 'COOP', 'INSOLITE'],
+    eurekaWord: 'BIOCHAR',
   },
   {
     id: 'recifs-acoustiques',
@@ -410,7 +432,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'coral',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['HYDRO_0', 'CORAL.wav', 'MUTE_ERR', '404_SEA', 'REEF_DB', 'SONAR'],
+    obstacles: ['SILENCE', 'BLANCHIMENT', 'RÉCIF MORT', 'DÉCLIN'],
+    materialWords: ['HYDROPHONE', 'SOLAIRE', 'SONAR BIO', 'ARGILE', 'ONDES', 'LARVES'],
+    propertyWords: ['2033', 'CORAUX', 'CREVETTES', 'NURSERIE', 'X2 VIE', 'OCÉAN', 'POLYNÉSIE', 'EXETER', 'PHARE', 'FAUNE'],
+    eurekaWord: 'ACOUSTIQUE',
   },
 
   // ── AILE EST : SALON TRANSITION & COLLECTIFS (2028–2037) ────────────────────
@@ -441,7 +466,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'forest',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['HEAT_99', '<map>', 'BITUME', 'SPONGE', 'CO2_FIX', 'OPEN_GEO'],
+    obstacles: ['CANICULE', 'BITUME', 'INONDATION', 'CHALEUR'],
+    materialWords: ['CANOPÉE', 'SOL VIVANT', 'ARBRES', 'NAPPES', 'HUMUS', 'RACINES'],
+    propertyWords: ['2029', 'MIYAWAKI', '-5 DEGRÉS', 'CITOYENS', 'ÉPONGES', 'OSM LIBRE', 'OMBRE', 'PLUIE', 'BIODIV', 'QUARTIERS'],
+    eurekaWord: 'MIYAWAKI',
   },
   {
     id: 'voiliers-cargos',
@@ -470,7 +498,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'ship',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['WIND_0', '<route>', 'CARGO_31', 'SAIL.svg', 'PORT_404', 'KNOTS'],
+    obstacles: ['FIOUL LOURD', 'CO2 FRET', 'POLLUTION', 'MAZOUT'],
+    materialWords: ['AILES 3D', 'COMPOSITE', 'MÂTS', 'CAPTEURS', 'COQUE', 'VENT'],
+    propertyWords: ['2031', 'VÉLIQUE', 'ROUTAGE', 'MÉTÉO', '-60% CO2', 'BRETAGNE', 'OCÉAN', '3500 NEFS', 'PORTS', 'MARINS'],
+    eurekaWord: 'ROUTAGE VENT',
   },
   {
     id: 'dessalement-solaire',
@@ -499,7 +530,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'sun',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['SALT_ERR', '<solar>', 'HYDRO_0', '503_SEA', 'LOW_TECH', 'CLEAN()'],
+    obstacles: ['SAUMURE', 'COLMATAGE', 'SEL', 'HAUTE PRESSION'],
+    materialWords: ['CUIVRE', 'HYDROGEL', 'VITRE', 'CAPILLAIRE', 'VAPEUR', 'SOLEIL'],
+    propertyWords: ['2034', 'PASSIF', '0 POMPE', 'EAU DOUCE', 'SAHEL', 'ÎLES', 'LOW-TECH', 'OPEN-HW', 'CLÉ DE 12', 'PROPRE'],
+    eurekaWord: 'CONVECTION',
   },
   {
     id: 'trains-frugaux',
@@ -528,7 +562,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'train',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['RAIL_404', '<track>', 'LIGHT_EV', 'KINETIC', 'COOP_36', 'TRAIN.js'],
+    obstacles: ['VOIES CLOSES', 'ENCLAVEMENT', 'VOITURE SOLO', 'BÉTON'],
+    materialWords: ['ALU RECYCLÉ', 'BATTERIE', 'RAILS', 'FREIN ÉLEC', 'NAVETTE', 'CAPTEURS'],
+    propertyWords: ['2036', 'LÉGER', 'BOURGS', '1200 GARES', 'COOP', 'FLEXY', 'DRAISY', 'RURAL', 'SOBRE', 'SILENCIEUX'],
+    eurekaWord: 'RAIL LÉGER',
   },
 
   // ── AILE NORD : ROTONDE SCIENCES & HORIZON 2046 (2038–2046) ─────────────────
@@ -559,7 +596,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'battery',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['NA_ION', 'LITHIUM0', 'GRID_500', '<energy>', 'CELL_39', 'STORE()'],
+    obstacles: ['LITHIUM', 'COBALT', 'INCENDIE', 'MINES'],
+    materialWords: ['SODIUM-ION', 'LIGNINE', 'CARBONE', 'SEL MARIN', 'BOIS', 'PRISMATIQUE'],
+    propertyWords: ['2039', 'QUARTIER', 'SOLAIRE', 'GRAND FROID', 'RECYCLABLE', 'ABONDANT', 'RÉSEAU', 'STABLE', 'SÛR', 'ÉNERGIE'],
+    eurekaWord: 'LIGNINE',
   },
   {
     id: 'bio-adn-sobre',
@@ -588,7 +628,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'dna',
     initiallyRestored: false,
     difficulty: 3,
-    corruptedTags: ['ATCG_ERR', '<memory>', 'RAM_LEAK', 'DNA_HASH', '2041_BUG', 'SILICA'],
+    obstacles: ['CLIM 24/7', 'SURCHAUFFE', 'MIGRATION', 'DISQUES HS'],
+    materialWords: ['VERRE 5D', 'QUARTZ', 'ADN', 'LASER', 'CAPSULE', 'SILICE'],
+    propertyWords: ['2041', '0 WATT', 'MILLÉNAIRES', '-70% ÉNERGIE', 'ARCHIVES', 'FROID', 'CULTURE', 'FIOLE', 'PÉRENNE', 'SOBRE'],
+    eurekaWord: 'GRAVURE 5D',
   },
   {
     id: 'protheses-open-2043',
@@ -617,7 +660,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'prosthetic',
     initiallyRestored: false,
     difficulty: 3,
-    corruptedTags: ['MYO_ERR', 'STL_404', 'OPEN_MED', '<servo>', 'PRINT_3D', 'CARE_43'],
+    obstacles: ['COÛT X20', 'ATTENTE', 'CHIRURGIE', 'BREVETS'],
+    materialWords: ['POLYMÈRE', 'BIOSOURCÉ', 'IMPRIMÉ 3D', 'CAPTEURS', 'MYOÉLEC', 'OPEN-HW'],
+    propertyWords: ['2043', '80 EUROS', '4 HEURES', 'ÉVOLUTIF', 'ENFANTS', 'HÔPITAUX', 'MAKERS', 'E-NABLE', 'BIONICO', 'LIBRE'],
+    eurekaWord: 'MYOÉLECTRIQUE',
   },
   {
     id: 'babelia-2046',
@@ -646,7 +692,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'book',
     initiallyRestored: false,
     difficulty: 3,
-    corruptedTags: ['LANG_ERR', '<aria-*>', 'OFFLINE', 'A11Y_OK', '2046_KEY', 'FUTURE'],
+    obstacles: ['ZONE BLANCHE', 'EXCLUSION', 'BARRIÈRE', 'CLOUD CHER'],
+    materialWords: ['E-INK', 'BRAILLE', '5 WATTS', 'MAILLAGE', 'BOÎTIER', 'AUDIO'],
+    propertyWords: ['2046', '700 LANGUES', 'HORS-LIGNE', 'LSF 3D', 'ÉCOLES', 'INCLUSIF', 'SAVOIR', 'LIBRE', 'FRUGAL', 'POUR TOUS'],
+    eurekaWord: 'MAILLAGE',
   },
 
   // ── PAVILLON ÉPHÉMÈRE — SAISON A : LOW-TECH & OBJETS RÉPARÉS (2027–2035) ───
@@ -678,7 +727,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'fridge',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['TEMP_45C', 'CLAY_3D', 'NO_GRID', '<cool>', 'POT_29', 'LOWTECH'],
+    obstacles: ['CHALEUR', 'PERTES', 'GAZ FROID', 'PANNE'],
+    materialWords: ['ARGILE 3D', 'POREUX', 'SABLE', 'ALVÉOLES', 'TERRE', 'EAU'],
+    propertyWords: ['2029', '-14 DEGRÉS', '0 WATT', 'ZEER POT', 'VACCINS', 'RÉCOLTES', 'RABAT', 'TOULOUSE', '+60% EVAP', 'LOW-TECH'],
+    eurekaWord: 'ÉVAPORATION',
   },
   {
     id: 'eph-clavier-braille',
@@ -708,7 +760,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'braille',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['BRAILLE0', '<aria>', 'A11Y_32', 'MAGNET', 'OPEN_UX', 'TACTILE'],
+    obstacles: ['PRIX X10', 'PROPRIÉTAIRE', 'PIÉZO CHER', 'LUXE'],
+    materialWords: ['AIMANTS', 'PLA RECYCLÉ', 'BASCULE', 'OPEN-HW', 'TACTILE', 'PICOTS'],
+    propertyWords: ['2032', 'BRAILLE', 'DE POCHE', 'FABLABS', 'ÉCOLES', 'INCLUSIF', 'RÉPARABLE', '0 VEILLE', 'CLAVIER', 'LIBRE'],
+    eurekaWord: 'MAGNÉTIQUE',
   },
   {
     id: 'eph-lave-pedales',
@@ -738,7 +793,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'bike',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['MICRO_PL', 'PEDAL_34', 'FILTER', '<cycle>', 'H2O_10L', 'REUSE'],
+    obstacles: ['MICROFIBRES', '2000 WATTS', 'RIVIÈRES', 'PLASTIQUE'],
+    materialWords: ['PÉDALIER', 'VÉLO', 'FILTRE INOX', 'TAMBOUR', 'MÉCANIQUE', 'CHAÎNE'],
+    propertyWords: ['2034', '5 MINUTES', '10 LITRES', '98% FILTRÉ', 'REFUGES', 'STANDARD', 'LOW-TECH', 'LAVABLE', 'AUTONOME', 'DURABLE'],
+    eurekaWord: 'FILTRE INOX',
   },
 
   // ── PAVILLON ÉPHÉMÈRE — SAISON B : HASARDS HEUREUX DE LABO (2027–2035) ─────
@@ -770,7 +828,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'ink',
     initiallyRestored: false,
     difficulty: 1,
-    corruptedTags: ['SOOT_27', 'CARBON', '<print>', 'CMYK_ERR', 'AIR_INK', 'LAB_01'],
+    obstacles: ['PARTICULES', 'SUIE', 'PÉTROCHIMIE', 'SMOG'],
+    materialWords: ['CARBONE', 'PIGMENT', 'CHANVRE', 'FILTRES', 'ENCRE NOIR', 'LIANT'],
+    propertyWords: ['2027', 'MANUELS', 'LIVRES', 'AFFICHES', 'BANGALORE', 'CHIMIE', 'AIR PUR', 'RECYCLÉ', 'ESTAMPE', 'ÉDITION'],
+    eurekaWord: 'AIR-ENCRE',
   },
   {
     id: 'eph-algue-flex',
@@ -800,7 +861,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'algae',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['PLASTIC0', 'ALGAE_30', 'BIO_FILM', '<ocean>', 'MELT_7D', 'LAB_02'],
+    obstacles: ['FILM JETABLE', 'MICROPLAST', 'OCÉAN SALE', 'PÉTROLE'],
+    materialWords: ['ALGUES', 'ALGINATE', 'GLYCÉROL', 'BIOPOLYMÈRE', 'FILM FIN', 'VÉGÉTAL'],
+    propertyWords: ['2030', 'SOLUBLE', '7 JOURS', 'COMPOST', 'ROSCOFF', '2 ANS SEC', 'CUISINE', 'HASARD', 'OCÉAN', 'PROPRE'],
+    eurekaWord: 'ALGINATE',
   },
   {
     id: 'eph-verre-recuit',
@@ -830,7 +894,10 @@ export const ALL_EXHIBITS: Exhibit[] = [
     artifactKind: 'glass',
     initiallyRestored: false,
     difficulty: 2,
-    corruptedTags: ['OVEN_ERR', 'GLASS_35', 'HAIL_OK', '<solar>', 'THIN_1MM', 'LAB_03'],
+    obstacles: ['GRÊLE', 'POIDS X2', 'TOIT FRAGILE', 'CASSE'],
+    materialWords: ['VERRE 1.2MM', 'RECUIT', 'FOUR', 'SILICE', 'SOLAIRE', 'SOLIDE'],
+    propertyWords: ['2035', '2X LÉGER', 'ANTI-GRÊLE', 'LORRAINE', 'GYMNASES', 'HANGARS', 'PANNE FOUR', 'HASARD', 'TOITURES', 'SOLAIRE'],
+    eurekaWord: 'RECUIT',
   },
 ];
 
