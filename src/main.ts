@@ -15,6 +15,12 @@ import {
   getWingAt,
   renderMuseum,
 } from './engine/museumRenderer';
+import {
+  getArtifactSprite,
+  getGlitchSprite,
+  getLinusPortrait,
+  getPaintingSprite,
+} from './engine/pixelArt';
 import { BrickBreakerGame } from './games/brickBreaker';
 import { DomDestroyerMode } from './games/domDestroyer';
 
@@ -31,6 +37,16 @@ const roomEraEl = document.getElementById('room-era')!;
 const roomNameEl = document.getElementById('room-name')!;
 const guideTextEl = document.getElementById('guide-text')!;
 const guideNextBtn = document.getElementById('guide-next') as HTMLButtonElement;
+const guideAvatarCanvas = document.getElementById('guide-avatar-canvas') as HTMLCanvasElement;
+
+// Draw Linus Torvalds 16-bit portrait into the RPG dialog box
+{
+  const gctx = guideAvatarCanvas.getContext('2d');
+  if (gctx) {
+    gctx.imageSmoothingEnabled = false;
+    gctx.drawImage(getLinusPortrait(), 0, 0, guideAvatarCanvas.width, guideAvatarCanvas.height);
+  }
+}
 
 const interactPrompt = document.getElementById('interact-prompt')!;
 const interactBtn = document.getElementById('interact-btn') as HTMLButtonElement;
@@ -50,7 +66,7 @@ const btnStartTour = document.getElementById('btn-start-tour')!;
 // Exhibit modal
 const exhibitModal = document.getElementById('exhibit-modal')!;
 const exhibitClose = document.getElementById('exhibit-close')!;
-const exhibitEmoji = document.getElementById('exhibit-emoji')!;
+const exhibitArtCanvas = document.getElementById('exhibit-art-canvas') as HTMLCanvasElement;
 const exhibitTag = document.getElementById('exhibit-tag')!;
 const exhibitYear = document.getElementById('exhibit-year')!;
 const exhibitTitle = document.getElementById('exhibit-title')!;
@@ -236,7 +252,7 @@ function teleportNearExhibit(ex: Exhibit) {
   teleportTo(wing.spawn.x, wing.spawn.y, wing.accent);
 }
 
-// ── Guided Tour (NuitBot-20) ──────────────────────────────────────────────────
+// ── Guided Tour (Linus Torvalds) ──────────────────────────────────────────────
 function advanceGuidedTour(teleportIfFar = false) {
   // Prefer next corrupted exhibit, else cycle through all exhibits
   const corrupted = EXHIBITS.filter((e) => !restoredIds.has(e.id));
@@ -283,7 +299,22 @@ function interactWithExhibit(ex: Exhibit) {
 function openExhibitModal(ex: Exhibit) {
   activeExhibit = ex;
   sound.stopSpeaking();
-  exhibitEmoji.textContent = ex.emoji;
+
+  const actx = exhibitArtCanvas.getContext('2d');
+  if (actx) {
+    actx.imageSmoothingEnabled = false;
+    actx.clearRect(0, 0, exhibitArtCanvas.width, exhibitArtCanvas.height);
+    const sprite =
+      ex.display === 'pedestal'
+        ? getArtifactSprite(ex.artifactKind)
+        : getPaintingSprite(ex.artifactKind);
+    if (ex.display === 'pedestal') {
+      actx.drawImage(sprite, 12, 0, 72, 72);
+    } else {
+      actx.drawImage(sprite, 0, 0, exhibitArtCanvas.width, exhibitArtCanvas.height);
+    }
+  }
+
   exhibitTag.textContent = ex.category;
   exhibitYear.textContent = ex.year;
   exhibitTitle.textContent = ex.title;
@@ -302,12 +333,21 @@ function closeExhibitModal() {
   exhibitModal.classList.add('hidden');
 }
 
+function renderLivesPips(lives: number) {
+  brkLives.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const pip = document.createElement('span');
+    pip.className = i < lives ? 'life-pip' : 'life-pip lost';
+    brkLives.appendChild(pip);
+  }
+}
+
 function openBreakerModal(ex: Exhibit) {
   activeExhibit = ex;
   closeExhibitModal();
   closeCatalogModal();
   breakerOverlay.classList.add('hidden');
-  breakerTitle.textContent = `Restaurer : ${ex.emoji} ${ex.title} (${ex.year})`;
+  breakerTitle.textContent = `Restaurer : ${ex.title} (${ex.year})`;
   breakerModal.classList.remove('hidden');
 
   if (activeBreaker) {
@@ -319,7 +359,7 @@ function openBreakerModal(ex: Exhibit) {
     onHudUpdate: (score, combo, lives) => {
       brkScore.textContent = String(score);
       brkCombo.textContent = `x${combo}`;
-      brkLives.textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+      renderLivesPips(lives);
     },
     onWin: (score) => {
       const wasNew = !restoredIds.has(ex.id);
@@ -328,19 +368,19 @@ function openBreakerModal(ex: Exhibit) {
       updateMemoryHud();
       spawnWorldSparks(ex.x, ex.y, ex.accent, 42);
 
-      brkOvTitle.textContent = '✨ Souvenir restauré !';
+      brkOvTitle.textContent = 'Souvenir restauré !';
       brkOvText.textContent = wasNew
         ? `Bravo ! Vous avez défragmenté « ${ex.title} » (score : ${score}) et sauvegardé ce souvenir de ${ex.year} dans le musée !`
-        : `Super partie (score : ${score}) ! Le souvenir « ${ex.title} » brille de mille feux.`;
-      brkOvPrimary.textContent = "Découvrir l'œuvre →";
+        : `Super partie (score : ${score}) ! Le souvenir « ${ex.title} » est intact dans le musée.`;
+      brkOvPrimary.textContent = "Découvrir l'œuvre >";
       brkOvRetry.classList.add('hidden');
       breakerOverlay.classList.remove('hidden');
 
       if (restoredIds.size === EXHIBITS.length) {
         guideTextEl.textContent =
-          '🎉 INCROYABLE ! Les 10 réussites de 2006–2046 sont restaurées ! Essayez le bouton 💥 CASSE-SITE pour démolir le site !';
+          'Commit propre ! Les 10 réussites de 2006–2046 sont restaurées. Essayez le bouton CASSE-SITE pour démolir toute l\'interface !';
       } else {
-        guideTextEl.textContent = `Souvenir « ${ex.title} » sauvé ! Plus que ${
+        guideTextEl.textContent = `Patch appliqué sur « ${ex.title} » ! Plus que ${
           EXHIBITS.length - restoredIds.size
         } œuvres à restaurer.`;
       }
@@ -373,14 +413,44 @@ function openCatalogModal() {
     const wing = getWingById(ex.wing);
     const btn = document.createElement('button');
     btn.className = `catalog-item ${ok ? 'restored' : 'corrupted'}`;
-    btn.innerHTML = `
-      <div class="cat-top">
-        <span class="cat-emoji">${ok ? ex.emoji : '⚡'}</span>
-        <span class="cat-status ${ok ? 'ok' : 'err'}">${ok ? 'RESTAURÉE ✓' : 'À CASSER'}</span>
-      </div>
-      <div class="cat-title">${ex.title}</div>
-      <div class="cat-meta">${ex.year} · ${wing.shortName}</div>
-    `;
+
+    const top = document.createElement('div');
+    top.className = 'cat-top';
+
+    const thumb = document.createElement('canvas');
+    thumb.className = 'cat-thumb';
+    thumb.width = 40;
+    thumb.height = 30;
+    const tctx = thumb.getContext('2d');
+    if (tctx) {
+      tctx.imageSmoothingEnabled = false;
+      const src = ok
+        ? ex.display === 'pedestal'
+          ? getArtifactSprite(ex.artifactKind)
+          : getPaintingSprite(ex.artifactKind)
+        : getGlitchSprite();
+      tctx.drawImage(src, 0, 0, 40, 30);
+    }
+
+    const status = document.createElement('span');
+    status.className = `cat-status ${ok ? 'ok' : 'err'}`;
+    status.textContent = ok ? 'RESTAURÉE' : 'À CASSER';
+
+    top.appendChild(thumb);
+    top.appendChild(status);
+
+    const title = document.createElement('div');
+    title.className = 'cat-title';
+    title.textContent = ex.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'cat-meta';
+    meta.textContent = `${ex.year} · ${wing.shortName}`;
+
+    btn.appendChild(top);
+    btn.appendChild(title);
+    btn.appendChild(meta);
+
     btn.addEventListener('click', () => {
       closeCatalogModal();
       teleportNearExhibit(ex);
@@ -396,7 +466,7 @@ function closeCatalogModal() {
   catalogModal.classList.add('hidden');
 }
 
-// ── DOM Destroyer Mode (💥 CASSE-SITE TOTAL) ──────────────────────────────────
+// ── DOM Destroyer Mode (CASSE-SITE TOTAL) ─────────────────────────────────────
 function launchDomDestroyer() {
   introModal.classList.add('hidden');
   closeExhibitModal();
@@ -437,7 +507,7 @@ btnA11y.addEventListener('click', () => {
 
 btnMute.addEventListener('click', () => {
   sound.muted = !sound.muted;
-  btnMute.textContent = sound.muted ? '🔇' : '🔊';
+  btnMute.textContent = sound.muted ? 'SON: OFF' : 'SON: ON';
   btnMute.setAttribute('aria-pressed', String(sound.muted));
 });
 
@@ -677,7 +747,7 @@ function tick(now: number) {
     const isRestored = restoredIds.has(nearbyExhibit.id);
     interactLabel.textContent = isRestored
       ? `Découvrir : ${nearbyExhibit.title}`
-      : `⚡ Casser les blocs : ${nearbyExhibit.title}`;
+      : `[404] Casser les blocs : ${nearbyExhibit.title}`;
   } else {
     interactPrompt.classList.add('hidden');
   }

@@ -4,7 +4,7 @@ export type WingId = 'hall' | 'lepine' | 'collectifs' | 'futur';
  * How an exhibit is displayed in the museum:
  * - 'wall-ne': Framed painting/panel mounted on the North-East back wall (ty = wing.bounds.y1)
  * - 'wall-nw': Framed painting/panel mounted on the North-West back wall (tx = wing.bounds.x1)
- * - 'pedestal': Glass display case / présentoir standing in the middle of the room
+ * - 'pedestal': Glass display case / presentoir standing in the middle of the room
  */
 export type DisplayKind = 'wall-ne' | 'wall-nw' | 'pedestal';
 
@@ -38,7 +38,6 @@ export interface Exhibit {
   viewY: number;
   year: string;
   category: string;
-  emoji: string;
   title: string;
   subtitle: string;
   story: string;
@@ -66,7 +65,6 @@ export interface PropDef {
   kind: 'plant' | 'bench' | 'pillar' | 'desk' | 'ropePost';
   x: number;
   y: number;
-  /** Optional orientation for benches */
   axis?: 'x' | 'y';
 }
 
@@ -155,16 +153,12 @@ export const CORRIDORS: {
   y2: number;
   carpetColor: string;
 }[] = [
-  // Hall <-> Lépine (west)
   { x1: 7, y1: 12, x2: 9, y2: 14, carpetColor: '#8d2432' },
-  // Hall <-> Collectifs (east)
   { x1: 16, y1: 12, x2: 18, y2: 14, carpetColor: '#8d2432' },
-  // Hall <-> Futur (north)
   { x1: 11, y1: 7, x2: 14, y2: 9, carpetColor: '#294678' },
 ];
 
 export const EXHIBITS: Exhibit[] = [
-  // ── HALL (1 wall painting + 1 center display) ──
   {
     id: 'nuit-info-20',
     wing: 'hall',
@@ -175,7 +169,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 10.3,
     year: '2006 – 2026',
     category: 'Fresque Historique · Mur',
-    emoji: '🌙',
     title: "La 20e Nuit de l'Info",
     subtitle: "Vingt ans de code, de café, d'entraide et d'utopies concrètes",
     story:
@@ -200,7 +193,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 14.0,
     year: '2006 – 2026',
     category: 'Vitrine Centrale',
-    emoji: '🌐',
     title: 'Les Communs du Savoir Libre',
     subtitle: 'Quand le partage gratuit bat les murs payants',
     story:
@@ -215,8 +207,6 @@ export const EXHIBITS: Exhibit[] = [
     difficulty: 1,
     corruptedTags: ['<wiki>', 'MIT_LIC', 'OPEN_API', 'FORK()', 'README', 'FREE'],
   },
-
-  // ── GALERIE LÉPINE (2 wall paintings + 1 center display) ──
   {
     id: 'aerogoutte',
     wing: 'lepine',
@@ -227,7 +217,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 10.3,
     year: '2028',
     category: 'Planche Concours Lépine · Mur',
-    emoji: '💧',
     title: 'AéroGoutte — Capteur de Rosée',
     subtitle: "40 litres d'eau potable par jour, zéro électricité",
     story:
@@ -252,7 +241,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 14.7,
     year: '2031',
     category: 'Spécimen sous Vitrine',
-    emoji: '🧱',
     title: 'MycoPierre — Béton Vivant',
     subtitle: "Né d'une boîte de Petri oubliée pendant un pont de mai",
     story:
@@ -277,7 +265,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 13.2,
     year: '2033',
     category: 'Tableau Savant Fou · Mur',
-    emoji: '🌿',
     title: 'PhytoVoix — Traducteur Végétal',
     subtitle: 'Comprendre les signaux électriques des plantes en temps réel',
     story:
@@ -292,8 +279,6 @@ export const EXHIBITS: Exhibit[] = [
     difficulty: 2,
     corruptedTags: ['SIGNAL_0', '<audio>', 'BIO_BYTE', 'LEAF.svg', 'NO_SYNC', '429_DRY'],
   },
-
-  // ── SALON COLLECTIFS & PLANÈTE (2 wall paintings + 1 center display) ──
   {
     id: 'micro-forets',
     wing: 'collectifs',
@@ -304,7 +289,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 10.3,
     year: '2029',
     category: 'Tableau Panoramique · Mur',
-    emoji: '🌳',
     title: 'Corridors de Micro-Forêts',
     subtitle: '-6°C en pleine canicule grâce aux habitants',
     story:
@@ -329,7 +313,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 14.7,
     year: '2034',
     category: 'Prototype sous Vitrine',
-    emoji: '☀️',
     title: 'Feuille Solaire de Dessalement',
     subtitle: "De l'eau douce avec du soleil, du cuivre recyclé et un hydrogel à 15 €",
     story:
@@ -354,7 +337,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 10.3,
     year: '2036',
     category: 'Affiche Rétro-Ferroviaire · Mur',
-    emoji: '🚆',
     title: 'Navettes Rail-Léger Frugales',
     subtitle: 'Réveiller les petites lignes oubliées sans bétonner',
     story:
@@ -369,8 +351,6 @@ export const EXHIBITS: Exhibit[] = [
     difficulty: 2,
     corruptedTags: ['RAIL_404', '<route>', 'VITESSE', 'KINETIC', 'COOP_26', 'TRAIN.js'],
   },
-
-  // ── ROTONDE DU FUTUR 2046 (1 wall triptych + 1 centerpiece display) ──
   {
     id: 'bio-adn-sobre',
     wing: 'futur',
@@ -381,7 +361,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 2.3,
     year: '2041',
     category: 'Triptyque Scientifique · Mur',
-    emoji: '🧬',
     title: 'Bio-Archives ADN & Calcul Sobre',
     subtitle: 'Toute la culture humaine dans une fiole, sans climatisation',
     story:
@@ -406,7 +385,6 @@ export const EXHIBITS: Exhibit[] = [
     viewY: 5.5,
     year: '2046',
     category: "Chef-d'œuvre Central · Vitrine",
-    emoji: '✨',
     title: "Babelia — L'École Universelle",
     subtitle: 'Apprendre ensemble dans toutes les langues, accessible à tous',
     story:
@@ -424,26 +402,21 @@ export const EXHIBITS: Exhibit[] = [
 ];
 
 export const PROPS: PropDef[] = [
-  // Hall accueil desk & classic museum benches + plants
   { kind: 'desk', x: 15.2, y: 15.8 },
   { kind: 'plant', x: 9.5, y: 9.6 },
   { kind: 'plant', x: 16.2, y: 9.6 },
   { kind: 'plant', x: 9.5, y: 16.6 },
   { kind: 'bench', x: 10.6, y: 15.6, axis: 'x' },
-  // Velvet rope posts around central Hall vitrine
   { kind: 'ropePost', x: 11.9, y: 11.8 },
   { kind: 'ropePost', x: 13.7, y: 11.8 },
   { kind: 'ropePost', x: 11.9, y: 13.4 },
   { kind: 'ropePost', x: 13.7, y: 13.4 },
-  // Lépine decor
   { kind: 'plant', x: 1.5, y: 9.6 },
   { kind: 'plant', x: 1.5, y: 16.6 },
   { kind: 'bench', x: 5.5, y: 15.8, axis: 'x' },
-  // Collectifs decor
   { kind: 'plant', x: 24.0, y: 9.6 },
   { kind: 'plant', x: 24.0, y: 16.6 },
   { kind: 'bench', x: 19.8, y: 15.8, axis: 'x' },
-  // Futur Rotonde pillars & plants & velvet ropes around Babelia
   { kind: 'pillar', x: 8.7, y: 1.8 },
   { kind: 'pillar', x: 16.8, y: 1.8 },
   { kind: 'plant', x: 8.7, y: 6.4 },
@@ -481,7 +454,6 @@ export function isWalkable(wx: number, wy: number): boolean {
       return false;
     }
   }
-  // Only pedestal exhibits block the center floor; wall exhibits sit flat on the wall
   for (const ex of EXHIBITS) {
     if (ex.display !== 'pedestal') continue;
     const dx = wx - ex.x;

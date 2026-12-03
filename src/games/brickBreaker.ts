@@ -1,5 +1,6 @@
 import { Exhibit } from '../data/museumData';
 import { sound } from '../audio/sound';
+import { getArtifactSprite, getPaintingSprite } from '../engine/pixelArt';
 
 type PowerUpKind = 'multi' | 'wide' | 'pierce' | 'shield';
 
@@ -592,12 +593,18 @@ export class BrickBreakerGame {
     ctx.textAlign = 'left';
     ctx.fillText(`https://chrono-musee.2046/oeuvres/${this.exhibit.id}`, 92, 44);
 
-    // Revealed exhibit artwork & info underneath the bricks
-    ctx.globalAlpha = 0.22 + revealRatio * 0.78;
-    ctx.textAlign = 'center';
-    ctx.font = '56px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-    ctx.fillText(this.exhibit.emoji, W * 0.5, 146);
+    // Revealed exhibit pixel-art & info underneath the bricks
+    ctx.globalAlpha = 0.25 + revealRatio * 0.75;
+    ctx.imageSmoothingEnabled = false;
+    const artSprite =
+      this.exhibit.display === 'pedestal'
+        ? getArtifactSprite(this.exhibit.artifactKind)
+        : getPaintingSprite(this.exhibit.artifactKind);
+    const aw = this.exhibit.display === 'pedestal' ? 68 : 88;
+    const ah = 66;
+    ctx.drawImage(artSprite, Math.round(W * 0.5 - aw * 0.5), 86, aw, ah);
 
+    ctx.textAlign = 'center';
     ctx.fillStyle = this.exhibit.accent;
     ctx.font = '700 13px "JetBrains Mono", monospace';
     ctx.fillText(`${this.exhibit.year} · ${this.exhibit.category.toUpperCase()}`, W * 0.5, 186);

@@ -407,20 +407,40 @@ const PLAYER_FRAMES: PixelGrid[] = [
   ],
 ];
 
-/** 12x12 Retro CRT floating guide bot NuitBot-20 */
-const BOT_GRID: PixelGrid = [
-  '.....kk.....',
-  '....kggk....',
-  '.....kk.....',
+/** 12x16 16-bit pixel-art Linus Torvalds museum guide (glasses, warm brown hair, penguin-badge sweater) */
+const LINUS_GRID: PixelGrid = [
+  '...kkkkkk...',
+  '..knnnnnnk..',
+  '.knnnnnnnnk.',
+  '..kffffffk..',
+  '.kkckkkckkk.',
+  '..kffffffk..',
+  '...kffffk...',
+  '..kDDDDDDk..',
+  '.kDDDwggDDk.',
+  '.kfDDwwDDfk.',
+  '..kDDDDDDk..',
+  '..kddddddk..',
+  '..kddkkddk..',
+  '..kddkkddk..',
+  '..kNNkkNNk..',
   '..kkkkkkkk..',
-  '.kwwwwwwwwk.',
-  '.kwBBBBBBwk.',
-  '.kwBccBccwk.',
-  '.kwBBBBBBwk.',
-  '.kwwwwwwwwk.',
-  '..kkggggkk..',
-  '....kcck....',
-  '............',
+];
+
+/** 12x12 Close-up 16-bit portrait of Linus Torvalds for the RPG dialog box */
+const LINUS_PORTRAIT_GRID: PixelGrid = [
+  'BBBBBBBBBBBB',
+  'BBknnnnnnkBB',
+  'BknnnnnnnnkB',
+  'BknffffffnkB',
+  'BkkcckkcckkB',
+  'BBkffffffkBB',
+  'BBkfkkkkfkBB',
+  'BBBkffffkBBB',
+  'BBkDDDDDDkBB',
+  'BkDDDwggDDkB',
+  'BkDDDwwDDDkB',
+  'BBBBBBBBBBBB',
 ];
 
 /** 10x10 pixel-art corrupted glitch painting */
@@ -468,11 +488,21 @@ export function getPlayerSprite(frameIndex: number): HTMLCanvasElement {
   return c;
 }
 
-export function getBotSprite(): HTMLCanvasElement {
-  const key = 'bot_0';
+export function getLinusSprite(): HTMLCanvasElement {
+  const key = 'linus_0';
   let c = PAINTING_CACHE.get(key);
   if (!c) {
-    c = buildPixelCanvas(BOT_GRID, 2);
+    c = buildPixelCanvas(LINUS_GRID, 2);
+    PAINTING_CACHE.set(key, c);
+  }
+  return c;
+}
+
+export function getLinusPortrait(): HTMLCanvasElement {
+  const key = 'linus_portrait';
+  let c = PAINTING_CACHE.get(key);
+  if (!c) {
+    c = buildPixelCanvas(LINUS_PORTRAIT_GRID, 3);
     PAINTING_CACHE.set(key, c);
   }
   return c;

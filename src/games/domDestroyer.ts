@@ -43,7 +43,7 @@ export interface DomDestroyCallbacks {
 }
 
 /**
- * 💥 MODE CASSE-SITE TOTAL :
+ * MODE CASSE-SITE TOTAL :
  * Scans real visible DOM elements ([data-breakable]) at their exact screen coordinates
  * and turns the actual website UI into a playable full-screen brick-breaker!
  */
@@ -384,8 +384,8 @@ export class DomDestroyerMode {
             const pct = Math.round((destroyed / Math.max(1, this.bricks.length)) * 100);
             const msg =
               pct >= 100
-                ? '🏆 100% DU SITE PULVÉRISÉ ! (Cliquez Réparer pour reconstruire)'
-                : `💥 ${br.tag} "${br.label}" détruit ! (+${pts})`;
+                ? '100% DU SITE PULVÉRISÉ ! (Cliquez Réparer pour reconstruire)'
+                : `[KO] ${br.tag} "${br.label}" détruit ! (+${pts})`;
             this.cb.onStats(pct, this.score, msg);
             if (pct >= 100) sound.victory();
           } else {
@@ -394,7 +394,7 @@ export class DomDestroyerMode {
             sound.brickHit(this.combo, false);
             const destroyed = this.bricks.filter((x) => !x.alive).length;
             const pct = Math.round((destroyed / Math.max(1, this.bricks.length)) * 100);
-            this.cb.onStats(pct, this.score, `⚡ ${br.tag} "${br.label}" fissuré !`);
+            this.cb.onStats(pct, this.score, `[FISSURE] ${br.tag} "${br.label}" fissuré !`);
           }
           break;
         }
@@ -450,7 +450,7 @@ export class DomDestroyerMode {
       });
     }
     // Flying closing HTML tag!
-    const closingTag = br.tag.startsWith('<') ? `</${br.tag.slice(1)}` : '💥';
+    const closingTag = br.tag.startsWith('<') ? `</${br.tag.slice(1)}` : 'DEL';
     this.debris.push({
       x: cx,
       y: cy,

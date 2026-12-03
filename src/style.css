@@ -286,7 +286,7 @@ body {
   background: var(--gold);
 }
 
-/* NuitBot-20 Retro RPG Dialog Box */
+/* Linus Torvalds Retro RPG Dialog Box */
 .guide-toast {
   position: fixed;
   bottom: 52px;
@@ -303,14 +303,20 @@ body {
   box-shadow: var(--pixel-shadow);
 }
 .guide-avatar {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   background: #1b2842;
-  border: 2px solid var(--cyan);
+  border: 2px solid var(--gold);
   display: grid;
   place-items: center;
-  font-size: 20px;
+  overflow: hidden;
+}
+.guide-avatar canvas {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  display: block;
 }
 .guide-body {
   flex: 1;
@@ -493,10 +499,15 @@ kbd {
   border: 2px solid var(--border-dim);
   box-shadow: 3px 3px 0 var(--ink);
 }
-.pillar-icon {
-  font-size: 22px;
-  display: block;
-  margin-bottom: 6px;
+.pillar-num {
+  display: inline-block;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  background: #8d2432;
+  color: #fdf8ea;
+  border: 2px solid var(--gold);
 }
 .pillar strong {
   display: block;
@@ -563,9 +574,44 @@ kbd {
   background: #2e223b;
   border-bottom: 2px solid var(--gold);
 }
-.exhibit-emoji {
-  font-size: 42px;
-  margin-bottom: 8px;
+.exhibit-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.exhibit-art-canvas {
+  flex-shrink: 0;
+  width: 96px;
+  height: 72px;
+  background: #181224;
+  border: 3px solid var(--gold);
+  box-shadow: 4px 4px 0 var(--ink);
+  image-rendering: pixelated;
+}
+.lives-pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.life-pip {
+  width: 10px;
+  height: 10px;
+  background: #d9384e;
+  border: 1px solid #fdf8ea;
+  display: inline-block;
+}
+.life-pip.lost {
+  background: #3a2d44;
+  border-color: #6e5a7d;
+}
+.cat-thumb {
+  width: 40px;
+  height: 30px;
+  background: #181224;
+  border: 2px solid var(--gold);
+  image-rendering: pixelated;
+  display: block;
 }
 .exhibit-meta {
   display: flex;

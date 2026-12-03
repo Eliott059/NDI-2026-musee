@@ -15,8 +15,8 @@ import {
 import { Camera, TILE_H, TILE_W, isoWorldOrigin, worldToScreen } from './isoMath';
 import {
   getArtifactSprite,
-  getBotSprite,
   getGlitchSprite,
+  getLinusSprite,
   getPaintingSprite,
   getPlayerSprite,
 } from './pixelArt';
@@ -402,7 +402,7 @@ export function renderMuseum(
 
   drawables.push({
     depth: state.bot.x + state.bot.y + 0.06,
-    draw: (c) => drawRetroBot(c, state.bot, time),
+    draw: (c) => drawLinusGuide(c, state.bot, time),
   });
 
   drawables.sort((a, b) => a.depth - b.depth);
@@ -434,10 +434,10 @@ export function renderMuseum(
       ctx,
       pos.sx,
       pos.sy,
-      `${activeLabelEx.emoji} ${activeLabelEx.title}`,
+      activeLabelEx.title,
       restored
-        ? `${activeLabelEx.year} · ${activeLabelEx.display === 'pedestal' ? 'Vitrine' : 'Tableau'} restauré ✓`
-        : `⚡ SOUVENIR EFFACÉ — Cliquez pour casser les blocs`,
+        ? `${activeLabelEx.year} · ${activeLabelEx.display === 'pedestal' ? 'Vitrine' : 'Tableau'} restauré [OK]`
+        : `[404] SOUVENIR EFFACÉ — Cliquez pour casser les blocs`,
       restored ? activeLabelEx.accent : '#e11d48'
     );
   }
@@ -943,19 +943,27 @@ function drawRetroPlayer(ctx: CanvasRenderingContext2D, player: PlayerState, tim
   ctx.restore();
 }
 
-function drawRetroBot(ctx: CanvasRenderingContext2D, bot: BotState, time: number) {
+function drawLinusGuide(ctx: CanvasRenderingContext2D, bot: BotState, time: number) {
   const { ix, iy } = isoWorldOrigin(bot.x, bot.y);
   const cy = iy + TILE_H * 0.5;
-  const hover = Math.round(Math.sin(time * 4) * 4);
-  const sprite = getBotSprite();
+  const bob = Math.round(Math.sin(time * 3.5) * 1.2);
+  const sprite = getLinusSprite();
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = 'rgba(22, 19, 28, 0.35)';
+  ctx.fillStyle = 'rgba(22, 19, 28, 0.38)';
   ctx.beginPath();
-  ctx.ellipse(ix, cy + 2, 9, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(ix, cy + 2, 11, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.drawImage(sprite, Math.round(ix - 13), Math.round(cy - 38 + hover), 26, 26);
+  ctx.drawImage(sprite, Math.round(ix - 14), Math.round(cy - 38 + bob), 28, 38);
+
+  // Subtle retro pixel nameplate "LINUS" above the guide
+  ctx.fillStyle = INK;
+  ctx.fillRect(Math.round(ix - 17), Math.round(cy - 49 + bob), 34, 9);
+  ctx.fillStyle = '#63c5ea';
+  ctx.font = '700 6px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('LINUS', Math.round(ix), Math.round(cy - 42 + bob));
   ctx.restore();
 }
 
