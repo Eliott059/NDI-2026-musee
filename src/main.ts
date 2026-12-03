@@ -228,18 +228,9 @@ function teleportTo(wx: number, wy: number, accent = '#38bdf8') {
 }
 
 function teleportNearExhibit(ex: Exhibit) {
-  // Pick a walkable offset right in front of the exhibit pedestal
-  const offsets: [number, number][] = [
-    [0, 1.15],
-    [1.15, 0],
-    [-1.15, 0],
-    [0, -1.15],
-  ];
-  for (const [ox, oy] of offsets) {
-    if (isWalkable(ex.x + ox, ex.y + oy)) {
-      teleportTo(ex.x + ox, ex.y + oy, ex.accent);
-      return;
-    }
+  if (isWalkable(ex.viewX, ex.viewY)) {
+    teleportTo(ex.viewX, ex.viewY, ex.accent);
+    return;
   }
   const wing = getWingById(ex.wing);
   teleportTo(wing.spawn.x, wing.spawn.y, wing.accent);
@@ -547,12 +538,14 @@ window.addEventListener('keyup', (e) => {
   keys.delete(e.key.toLowerCase());
 });
 
-// Canvas mouse click (walk to floor OR click an exhibit!)
+// Canvas mouse click (walk to floor OR click a wall painting / pedestal exhibit!)
 function findExhibitAtScreen(sx: number, sy: number): Exhibit | null {
   let best: Exhibit | null = null;
-  let bestDist = 52;
+  let bestDist = 58;
   for (const ex of EXHIBITS) {
-    const pos = worldToScreen(ex.x, ex.y, camera, canvas.width, canvas.height, 36);
+    const zOff = ex.display === 'pedestal' ? 40 : 48;
+    const xOff = ex.display === 'wall-ne' ? 0.35 : ex.display === 'wall-nw' ? -0.35 : 0;
+    const pos = worldToScreen(ex.x + xOff, ex.y, camera, canvas.width, canvas.height, zOff);
     const d = Math.hypot(sx - pos.sx, sy - pos.sy);
     if (d < bestDist) {
       bestDist = d;
@@ -576,14 +569,13 @@ canvas.addEventListener('mousedown', (e) => {
 
   const clickedEx = findExhibitAtScreen(sx, sy);
   if (clickedEx) {
-    const dist = Math.hypot(player.x - clickedEx.x, player.y - clickedEx.y);
-    if (dist < 2.2) {
+    const dist = Math.hypot(player.x - clickedEx.viewX, player.y - clickedEx.viewY);
+    if (dist < 1.9) {
       interactWithExhibit(clickedEx);
     } else {
-      // Walk towards exhibit and auto-interact on arrival
       pendingClickExhibit = clickedEx;
-      player.targetX = clickedEx.x;
-      player.targetY = clickedEx.y + 1.05;
+      player.targetX = clickedEx.viewX;
+      player.targetY = clickedEx.viewY;
       sound.click();
     }
     return;
@@ -668,11 +660,11 @@ function tick(now: number) {
     if (sp.life <= 0) sparks.splice(i, 1);
   }
 
-  // Detect nearest exhibit
+  // Detect nearest exhibit (measuring from its standing view point so wall paintings feel natural!)
   let closest: Exhibit | null = null;
-  let bestD = 1.95;
+  let bestD = 1.65;
   for (const ex of EXHIBITS) {
-    const d = Math.hypot(player.x - ex.x, player.y - ex.y);
+    const d = Math.hypot(player.x - ex.viewX, player.y - ex.viewY);
     if (d < bestD) {
       bestD = d;
       closest = ex;
@@ -743,7 +735,7 @@ function updateMovement(dt: number) {
       if (pendingClickExhibit) {
         const target = pendingClickExhibit;
         pendingClickExhibit = null;
-        if (Math.hypot(player.x - target.x, player.y - target.y) < 2.2) {
+        if (Math.hypot(player.x - target.viewX, player.y - target.viewY) < 1.9) {
           interactWithExhibit(target);
         }
       }
@@ -777,7 +769,7 @@ function updateMovement(dt: number) {
       player.targetY = null;
       if (
         pendingClickExhibit &&
-        Math.hypot(player.x - pendingClickExhibit.x, player.y - pendingClickExhibit.y) < 2.25
+        Math.hypot(player.x - pendingClickExhibit.viewX, player.y - pendingClickExhibit.viewY) < 1.95
       ) {
         const t = pendingClickExhibit;
         pendingClickExhibit = null;

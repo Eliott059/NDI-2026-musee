@@ -7,11 +7,19 @@ import {
   PROPS,
   PropDef,
   WINGS,
+  WingDef,
   WingId,
   getTileZone,
   getWingById,
 } from '../data/museumData';
 import { Camera, TILE_H, TILE_W, isoWorldOrigin, worldToScreen } from './isoMath';
+import {
+  getArtifactSprite,
+  getBotSprite,
+  getGlitchSprite,
+  getPaintingSprite,
+  getPlayerSprite,
+} from './pixelArt';
 
 export interface PlayerState {
   x: number;
@@ -30,20 +38,6 @@ export interface BotState {
   y: number;
 }
 
-export interface MuseumRenderState {
-  player: PlayerState;
-  bot: BotState;
-  camera: Camera;
-  restoredIds: Set<string>;
-  nearbyExhibit: Exhibit | null;
-  hoveredExhibit: Exhibit | null;
-  guidedExhibit: Exhibit | null;
-  highContrast: boolean;
-  time: number;
-  /** Ambient celebration sparks when an exhibit gets restored */
-  sparks: Spark[];
-}
-
 export interface Spark {
   wx: number;
   wy: number;
@@ -56,12 +50,27 @@ export interface Spark {
   color: string;
 }
 
+export interface MuseumRenderState {
+  player: PlayerState;
+  bot: BotState;
+  camera: Camera;
+  restoredIds: Set<string>;
+  nearbyExhibit: Exhibit | null;
+  hoveredExhibit: Exhibit | null;
+  guidedExhibit: Exhibit | null;
+  highContrast: boolean;
+  time: number;
+  sparks: Spark[];
+}
+
 interface DrawableEntity {
   depth: number;
   draw: (ctx: CanvasRenderingContext2D) => void;
 }
 
-/** Draw an isometric diamond tile centered on top-left grid corner (tx, ty) */
+const INK = '#16131c';
+const WALL_H = 74;
+
 function traceIsoDiamond(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -77,8 +86,8 @@ function traceIsoDiamond(
   ctx.closePath();
 }
 
-/** Draw a 3D isometric box whose bottom diamond center is (cx, cy) */
-function drawIsoBox(
+/** Crisp pixel-ink isometric box whose bottom diamond center is (cx, cy) */
+function drawRetroBox(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -88,7 +97,7 @@ function drawIsoBox(
   topColor: string,
   leftColor: string,
   rightColor: string,
-  strokeColor?: string
+  inkColor = INK
 ) {
   const hw = w * 0.5;
   const hh = h * 0.5;
@@ -102,11 +111,9 @@ function drawIsoBox(
   ctx.closePath();
   ctx.fillStyle = leftColor;
   ctx.fill();
-  if (strokeColor) {
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
+  ctx.strokeStyle = inkColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   // Right face
   ctx.beginPath();
@@ -117,11 +124,9 @@ function drawIsoBox(
   ctx.closePath();
   ctx.fillStyle = rightColor;
   ctx.fill();
-  if (strokeColor) {
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
+  ctx.strokeStyle = inkColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   // Top face
   ctx.beginPath();
@@ -132,11 +137,44 @@ function drawIsoBox(
   ctx.closePath();
   ctx.fillStyle = topColor;
   ctx.fill();
-  if (strokeColor) {
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  ctx.strokeStyle = inkColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+/** Check whether a tile gets a royal museum runner carpet */
+function isCarpetTile(tx: number, ty: number, zone: WingId | 'corridor'): boolean {
+  if (zone === 'corridor') {
+    return ty === 13 || tx === 12 || tx === 13;
   }
+  if (zone === 'hall') {
+    return (tx === 12 || tx === 13) && ty >= 9 && ty <= 16 || (ty === 13 && tx >= 9 && tx <= 16);
+  }
+  if (zone === 'lepine') {
+    return ty === 13 && tx >= 3 && tx <= 7;
+  }
+  if (zone === 'collectifs') {
+    return ty === 13 && tx >= 18 && tx <= 22;
+  }
+  if (zone === 'futur') {
+    return (tx === 12 || tx === 13) && ty >= 3 && ty <= 7;
+  }
+  return false;
+}
+
+/** Check if an empty back wall tile should get a decorative retro arched window */
+function hasDecorativeWindow(tx: number, ty: number, side: 'ne' | 'nw'): boolean {
+  if (side === 'ne') {
+    // Hall right back wall, Lépine far-left, Collectifs center-left, Futur right
+    return (
+      (tx === 15 && ty === 9) ||
+      (tx === 2 && ty === 9) ||
+      (tx === 19 && ty === 9) ||
+      (tx === 15 && ty === 1)
+    );
+  }
+  // West walls
+  return (tx === 1 && ty === 10) || (tx === 8 && ty === 4);
 }
 
 export function renderMuseum(
@@ -146,48 +184,31 @@ export function renderMuseum(
   state: MuseumRenderState
 ) {
   const { camera, time, highContrast } = state;
+  ctx.imageSmoothingEnabled = false;
 
-  // 1. Background sky / museum void gradient
-  const bgGrad = ctx.createRadialGradient(
-    viewW * 0.5,
-    viewH * 0.45,
-    60,
-    viewW * 0.5,
-    viewH * 0.5,
-    Math.max(viewW, viewH) * 0.78
-  );
-  if (highContrast) {
-    bgGrad.addColorStop(0, '#0c0f1a');
-    bgGrad.addColorStop(1, '#020409');
-  } else {
-    bgGrad.addColorStop(0, '#141b30');
-    bgGrad.addColorStop(0.6, '#0b1020');
-    bgGrad.addColorStop(1, '#060913');
-  }
-  ctx.fillStyle = bgGrad;
+  // 1. Warm retro dark-plum night museum backdrop (classic 16-bit interior void)
+  ctx.fillStyle = highContrast ? '#08080c' : '#1b1524';
   ctx.fillRect(0, 0, viewW, viewH);
 
-  // Subtle floating ambient starlight dots in background
-  ctx.save();
-  ctx.fillStyle = 'rgba(148, 197, 255, 0.14)';
-  for (let i = 0; i < 28; i++) {
-    const px = ((i * 197.3 + time * 4) % (viewW + 40)) - 20;
-    const py = ((i * 131.7) % viewH);
-    const r = (i % 3) * 0.7 + 0.8;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
+  // Subtle pixel checkerboard vignette pattern in the outer void
+  if (!highContrast) {
+    ctx.fillStyle = '#221a2e';
+    const cell = 24;
+    for (let y = 0; y < viewH; y += cell) {
+      for (let x = ((y / cell) % 2) * cell; x < viewW; x += cell * 2) {
+        ctx.fillRect(x, y, cell, cell);
+      }
+    }
   }
-  ctx.restore();
 
   // Transform into zoomed isometric camera space
   ctx.save();
-  ctx.translate(viewW * 0.5, viewH * 0.5);
+  ctx.translate(Math.round(viewW * 0.5), Math.round(viewH * 0.5));
   ctx.scale(camera.zoom, camera.zoom);
-  ctx.translate(-camera.x, -camera.y);
+  ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+  ctx.imageSmoothingEnabled = false;
 
-  // 2. Floor tiles & outer North/West architectural walls
-  const wallHeight = 54;
+  // 2. Floor tiles, carpets, parquet grain & two-tone museum back walls
   for (let ty = 0; ty < MAP_HEIGHT; ty++) {
     for (let tx = 0; tx < MAP_WIDTH; tx++) {
       const zone = getTileZone(tx, ty);
@@ -195,70 +216,54 @@ export function renderMuseum(
 
       const { ix, iy } = isoWorldOrigin(tx, ty);
       const checker = (tx + ty) % 2 === 0;
+      const wingRef: WingDef = zone === 'corridor' ? WINGS[0] : getWingById(zone);
 
-      // Determine tile styling
-      let fill = '#22293e';
-      let stroke = 'rgba(255,255,255,0.05)';
-      let accent = '#64748b';
-
+      let fill = checker ? wingRef.floorPrimary : wingRef.floorSecondary;
       if (zone === 'corridor') {
-        fill = checker ? '#1f283d' : '#1a2235';
-        const cor = CORRIDORS.find(
-          (c) => tx >= c.x1 && tx <= c.x2 && ty >= c.y1 && ty <= c.y2
-        );
-        accent = cor?.wingColor ?? '#94a3b8';
-      } else {
-        const wing = getWingById(zone);
-        fill = checker ? wing.floorPrimary : wing.floorSecondary;
-        accent = wing.accent;
+        fill = checker ? '#9c7853' : '#8d6b48';
       }
-
       if (highContrast) {
-        fill = checker ? '#1b2234' : '#121826';
-        stroke = 'rgba(255,255,255,0.16)';
+        fill = checker ? '#252936' : '#191c26';
       }
 
-      // Draw slab thickness on outer south/east exposed edges
-      const southVoid = getTileZone(tx, ty + 1) === null;
-      const eastVoid = getTileZone(tx + 1, ty) === null;
-      const slab = 12;
-
+      // Draw floor tile
       traceIsoDiamond(ctx, ix, iy, TILE_W, TILE_H);
       ctx.fillStyle = fill;
       ctx.fill();
-      ctx.strokeStyle = stroke;
+      ctx.strokeStyle = highContrast ? 'rgba(255,255,255,0.2)' : 'rgba(22,19,28,0.22)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Glowing corridor guide strip
-      if (zone === 'corridor') {
-        ctx.save();
-        ctx.globalAlpha = 0.28 + Math.sin(time * 2.5 + tx + ty) * 0.08;
-        traceIsoDiamond(ctx, ix, iy + TILE_H * 0.25, TILE_W * 0.5, TILE_H * 0.5);
-        ctx.fillStyle = accent;
+      // Subtle retro parquet / stone highlight plank line
+      if (!highContrast && zone !== 'futur') {
+        ctx.strokeStyle = 'rgba(255,244,218,0.09)';
+        ctx.beginPath();
+        ctx.moveTo(ix - TILE_W * 0.25, iy + TILE_H * 0.25);
+        ctx.lineTo(ix + TILE_W * 0.25, iy + TILE_H * 0.75);
+        ctx.stroke();
+      }
+
+      // Royal Museum Carpet runner with gold border!
+      if (isCarpetTile(tx, ty, zone)) {
+        const cor = CORRIDORS.find(
+          (c) => tx >= c.x1 && tx <= c.x2 && ty >= c.y1 && ty <= c.y2
+        );
+        const cCol = highContrast
+          ? '#6b1824'
+          : cor?.carpetColor ?? wingRef.carpetColor;
+
+        traceIsoDiamond(ctx, ix, iy + 3, TILE_W - 10, TILE_H - 6);
+        ctx.fillStyle = cCol;
         ctx.fill();
-        ctx.restore();
+        ctx.strokeStyle = wingRef.carpetTrim;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
 
-      // Subtle architectural trim on wing borders
-      if (zone !== 'corridor') {
-        const wing = getWingById(zone);
-        if (
-          tx === wing.bounds.x1 ||
-          tx === wing.bounds.x2 ||
-          ty === wing.bounds.y1 ||
-          ty === wing.bounds.y2
-        ) {
-          ctx.save();
-          ctx.globalAlpha = 0.12;
-          traceIsoDiamond(ctx, ix, iy, TILE_W, TILE_H);
-          ctx.strokeStyle = accent;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
+      // Chunky retro cutaway floor slab thickness on outer south/east edges
+      const southVoid = getTileZone(tx, ty + 1) === null;
+      const eastVoid = getTileZone(tx + 1, ty) === null;
+      const slab = 14;
       if (southVoid) {
         ctx.beginPath();
         ctx.moveTo(ix - TILE_W * 0.5, iy + TILE_H * 0.5);
@@ -266,8 +271,11 @@ export function renderMuseum(
         ctx.lineTo(ix, iy + TILE_H + slab);
         ctx.lineTo(ix - TILE_W * 0.5, iy + TILE_H * 0.5 + slab);
         ctx.closePath();
-        ctx.fillStyle = '#0d1322';
+        ctx.fillStyle = '#33241f';
         ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
       if (eastVoid) {
         ctx.beginPath();
@@ -276,102 +284,84 @@ export function renderMuseum(
         ctx.lineTo(ix, iy + TILE_H + slab);
         ctx.lineTo(ix + TILE_W * 0.5, iy + TILE_H * 0.5 + slab);
         ctx.closePath();
-        ctx.fillStyle = '#141d33';
+        ctx.fillStyle = '#47332a';
         ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
 
-      // Draw tall back walls on North (ty - 1 is void) and West (tx - 1 is void) edges
+      // Back Walls (North-East and North-West outer edges)
       const northVoid = getTileZone(tx, ty - 1) === null;
       const westVoid = getTileZone(tx - 1, ty) === null;
-      const wingRef = zone === 'corridor' ? WINGS[0] : getWingById(zone);
 
       if (northVoid) {
-        // North-East edge runs from (ix, iy) to (ix + TILE_W/2, iy + TILE_H/2)
-        ctx.beginPath();
-        ctx.moveTo(ix, iy);
-        ctx.lineTo(ix + TILE_W * 0.5, iy + TILE_H * 0.5);
-        ctx.lineTo(ix + TILE_W * 0.5, iy + TILE_H * 0.5 - wallHeight);
-        ctx.lineTo(ix, iy - wallHeight);
-        ctx.closePath();
-        ctx.fillStyle = highContrast ? '#24304a' : wingRef.wallRight;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-        ctx.stroke();
-
-        // Neon architectural trim along wall top
-        ctx.beginPath();
-        ctx.moveTo(ix, iy - wallHeight + 5);
-        ctx.lineTo(ix + TILE_W * 0.5, iy + TILE_H * 0.5 - wallHeight + 5);
-        ctx.strokeStyle = accent;
-        ctx.globalAlpha = 0.65;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = 1;
+        drawBackWallSegment(ctx, ix, iy, 'ne', wingRef, highContrast);
+        if (hasDecorativeWindow(tx, ty, 'ne')) {
+          drawRetroWallWindow(ctx, ix, iy, 'ne', wingRef);
+        }
       }
-
       if (westVoid) {
-        // North-West edge runs from (ix, iy) to (ix - TILE_W/2, iy + TILE_H/2)
-        ctx.beginPath();
-        ctx.moveTo(ix, iy);
-        ctx.lineTo(ix - TILE_W * 0.5, iy + TILE_H * 0.5);
-        ctx.lineTo(ix - TILE_W * 0.5, iy + TILE_H * 0.5 - wallHeight);
-        ctx.lineTo(ix, iy - wallHeight);
-        ctx.closePath();
-        ctx.fillStyle = highContrast ? '#182135' : wingRef.wallLeft;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(ix, iy - wallHeight + 5);
-        ctx.lineTo(ix - TILE_W * 0.5, iy + TILE_H * 0.5 - wallHeight + 5);
-        ctx.strokeStyle = accent;
-        ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = 1;
+        drawBackWallSegment(ctx, ix, iy, 'nw', wingRef, highContrast);
+        if (hasDecorativeWindow(tx, ty, 'nw')) {
+          drawRetroWallWindow(ctx, ix, iy, 'nw', wingRef);
+        }
       }
     }
   }
 
-  // 3. Floor wing title medallions
+  // 3. Draw WALL EXHIBITS mounted directly onto the museum walls (before floor entities)
+  for (const ex of EXHIBITS) {
+    if (ex.display === 'pedestal') continue;
+    const restored = state.restoredIds.has(ex.id);
+    const highlighted =
+      state.nearbyExhibit?.id === ex.id || state.hoveredExhibit?.id === ex.id;
+    const isGuided = state.guidedExhibit?.id === ex.id;
+    drawWallExhibit(ctx, ex, restored, highlighted, isGuided, time);
+  }
+
+  // 4. Subtle brass floor plaques for wing names
   for (const w of WINGS) {
     const cx = (w.bounds.x1 + w.bounds.x2 + 1) * 0.5;
-    const cy = w.bounds.y2 - 0.6;
+    const cy = w.bounds.y2 - 0.5;
     const { ix, iy } = isoWorldOrigin(cx, cy);
     ctx.save();
-    ctx.font = '700 11px "Space Grotesk", sans-serif';
+    ctx.font = '700 10px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = w.accent;
-    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = 'rgba(22, 19, 28, 0.55)';
+    ctx.fillText(w.shortName.toUpperCase(), ix + 1, iy + 19);
+    ctx.fillStyle = '#f7e5b7';
     ctx.fillText(w.shortName.toUpperCase(), ix, iy + 18);
     ctx.restore();
   }
 
-  // 4. Click-to-walk target pulse ring
+  // 5. Click-to-walk retro pixel cursor diamond
   if (state.player.targetX !== null && state.player.targetY !== null) {
     const { ix, iy } = isoWorldOrigin(state.player.targetX, state.player.targetY);
-    const pulse = (time * 2.2) % 1;
+    const pulse = Math.sin(time * 8) * 3;
     ctx.save();
-    ctx.strokeStyle = `rgba(56, 189, 248, ${1 - pulse})`;
+    ctx.strokeStyle = '#f5d76e';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(ix, iy + TILE_H * 0.5, 10 + pulse * 18, 5 + pulse * 9, 0, 0, Math.PI * 2);
+    traceIsoDiamond(
+      ctx,
+      ix,
+      iy + TILE_H * 0.5 - (10 + pulse * 0.5),
+      26 + pulse,
+      13 + pulse * 0.5
+    );
     ctx.stroke();
     ctx.restore();
   }
 
-  // 5. Guided tour golden floor breadcrumb line to guidedExhibit
+  // 6. Guided tour dotted golden breadcrumb trail
   if (state.guidedExhibit) {
     const pIso = isoWorldOrigin(state.player.x, state.player.y);
-    const gIso = isoWorldOrigin(state.guidedExhibit.x, state.guidedExhibit.y);
+    const gIso = isoWorldOrigin(state.guidedExhibit.viewX, state.guidedExhibit.viewY);
     ctx.save();
-    ctx.setLineDash([7, 7]);
-    ctx.lineDashOffset = -time * 36;
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.72)';
-    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -time * 28;
+    ctx.strokeStyle = '#f5d76e';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(pIso.ix, pIso.iy + TILE_H * 0.5);
     ctx.lineTo(gIso.ix, gIso.iy + TILE_H * 0.5);
@@ -379,8 +369,12 @@ export function renderMuseum(
     ctx.restore();
   }
 
-  // 6. Build depth-sorted drawables (exhibits, props, player, bot)
+  // 7. Depth-sorted floor drawables (pedestal exhibits, props, player, bot)
   const drawables: DrawableEntity[] = [];
+
+  // Connect velvet ropes between adjacent ropePosts around centerpiece vitrines
+  drawVelvetRopesAround(ctx, 11.9, 11.8, 13.7, 13.4);
+  drawVelvetRopesAround(ctx, 12.1, 3.4, 13.9, 5.0);
 
   for (const prop of PROPS) {
     drawables.push({
@@ -390,24 +384,25 @@ export function renderMuseum(
   }
 
   for (const ex of EXHIBITS) {
+    if (ex.display !== 'pedestal') continue;
     const restored = state.restoredIds.has(ex.id);
     const highlighted =
       state.nearbyExhibit?.id === ex.id || state.hoveredExhibit?.id === ex.id;
     const isGuided = state.guidedExhibit?.id === ex.id;
     drawables.push({
       depth: ex.x + ex.y,
-      draw: (c) => drawExhibit(c, ex, restored, highlighted, isGuided, time),
+      draw: (c) => drawPedestalExhibit(c, ex, restored, highlighted, isGuided, time),
     });
   }
 
   drawables.push({
     depth: state.player.x + state.player.y + 0.05,
-    draw: (c) => drawPlayer(c, state.player, time),
+    draw: (c) => drawRetroPlayer(c, state.player, time),
   });
 
   drawables.push({
     depth: state.bot.x + state.bot.y + 0.06,
-    draw: (c) => drawGuideBot(c, state.bot, time),
+    draw: (c) => drawRetroBot(c, state.bot, time),
   });
 
   drawables.sort((a, b) => a.depth - b.depth);
@@ -415,116 +410,281 @@ export function renderMuseum(
     item.draw(ctx);
   }
 
-  // 7. World celebration sparks
+  // 8. Chunky retro pixel sparks
   for (const sp of state.sparks) {
     const { ix, iy } = isoWorldOrigin(sp.wx, sp.wy);
     const alpha = Math.max(0, sp.life / sp.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = sp.color;
-    ctx.beginPath();
-    ctx.arc(ix, iy + TILE_H * 0.5 - sp.z, 3.2 * alpha + 1, 0, Math.PI * 2);
-    ctx.fill();
+    const s = 4;
+    ctx.fillRect(Math.round(ix - s / 2), Math.round(iy + TILE_H * 0.5 - sp.z), s, s);
     ctx.restore();
   }
 
   ctx.restore();
 
-  // 8. Screen-space floating tooltips for hovered / nearby exhibit
+  // 9. Retro pixel-framed hover/nearby exhibit badge
   const activeLabelEx = state.hoveredExhibit ?? state.nearbyExhibit;
   if (activeLabelEx) {
     const restored = state.restoredIds.has(activeLabelEx.id);
-    const pos = worldToScreen(activeLabelEx.x, activeLabelEx.y, camera, viewW, viewH, 86);
-    drawFloatingBadge(
+    const zOffset = activeLabelEx.display === 'pedestal' ? 88 : 96;
+    const pos = worldToScreen(activeLabelEx.x, activeLabelEx.y, camera, viewW, viewH, zOffset);
+    drawRetroTooltip(
       ctx,
       pos.sx,
       pos.sy,
       `${activeLabelEx.emoji} ${activeLabelEx.title}`,
-      restored ? `${activeLabelEx.year} · Restaurée ✓` : `⚡ SOUVENIR EFFACÉ — Cliquez pour casser les blocs`,
-      restored ? activeLabelEx.accent : '#f43f5e'
+      restored
+        ? `${activeLabelEx.year} · ${activeLabelEx.display === 'pedestal' ? 'Vitrine' : 'Tableau'} restauré ✓`
+        : `⚡ SOUVENIR EFFACÉ — Cliquez pour casser les blocs`,
+      restored ? activeLabelEx.accent : '#e11d48'
     );
   }
 
-  // 9. Screen-space Minimap (bottom-right)
+  // 10. Retro Museum Floorplan Minimap (bottom-right)
   drawMinimap(ctx, viewW, viewH, state);
 }
 
-function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
-  const { ix, iy } = isoWorldOrigin(prop.x, prop.y);
-  const cy = iy + TILE_H * 0.5;
+/** Two-tone classical museum wall with wooden wainscoting (boiseries) & gold chair rail */
+function drawBackWallSegment(
+  ctx: CanvasRenderingContext2D,
+  ix: number,
+  iy: number,
+  side: 'ne' | 'nw',
+  wing: WingDef,
+  highContrast: boolean
+) {
+  const dx = side === 'ne' ? TILE_W * 0.5 : -TILE_W * 0.5;
+  const dy = TILE_H * 0.5;
+  const wainscotH = 26;
 
-  if (prop.kind === 'holoCenter') {
-    // Glowing circular floor plinth
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(ix, cy, 46, 23, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(245, 185, 66, 0.14)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 185, 66, 0.55)';
+  const upperCol = highContrast
+    ? side === 'ne'
+      ? '#2b3245'
+      : '#1f2536'
+    : side === 'ne'
+      ? wing.wallUpperRight
+      : wing.wallUpperLeft;
+  const lowerCol = highContrast
+    ? '#141824'
+    : side === 'ne'
+      ? wing.wallLowerRight
+      : wing.wallLowerLeft;
+
+  // Upper gallery wall
+  ctx.beginPath();
+  ctx.moveTo(ix, iy - wainscotH);
+  ctx.lineTo(ix + dx, iy + dy - wainscotH);
+  ctx.lineTo(ix + dx, iy + dy - WALL_H);
+  ctx.lineTo(ix, iy - WALL_H);
+  ctx.closePath();
+  ctx.fillStyle = upperCol;
+  ctx.fill();
+
+  // Lower wooden boiserie wainscoting
+  ctx.beginPath();
+  ctx.moveTo(ix, iy);
+  ctx.lineTo(ix + dx, iy + dy);
+  ctx.lineTo(ix + dx, iy + dy - wainscotH);
+  ctx.lineTo(ix, iy - wainscotH);
+  ctx.closePath();
+  ctx.fillStyle = lowerCol;
+  ctx.fill();
+
+  // Subtle boiserie vertical panel rib
+  ctx.strokeStyle = 'rgba(22, 19, 28, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ix + dx * 0.5, iy + dy * 0.5 - 3);
+  ctx.lineTo(ix + dx * 0.5, iy + dy * 0.5 - wainscotH + 3);
+  ctx.stroke();
+
+  // Gold chair-rail molding separating boiserie and wallpaper
+  ctx.strokeStyle = wing.wallTrim;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ix, iy - wainscotH);
+  ctx.lineTo(ix + dx, iy + dy - wainscotH);
+  ctx.stroke();
+
+  // Top dark crown molding cap
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(ix, iy - WALL_H);
+  ctx.lineTo(ix + dx, iy + dy - WALL_H);
+  ctx.stroke();
+
+  // Subtle tile seam
+  ctx.strokeStyle = 'rgba(22, 19, 28, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ix, iy);
+  ctx.lineTo(ix, iy - WALL_H);
+  ctx.stroke();
+}
+
+/** Decorative retro museum arched window with warm sunbeam on the floor */
+function drawRetroWallWindow(
+  ctx: CanvasRenderingContext2D,
+  ix: number,
+  iy: number,
+  side: 'ne' | 'nw',
+  wing: WingDef
+) {
+  ctx.save();
+  // Soft sunbeam spilling onto the floor
+  ctx.globalAlpha = 0.13;
+  ctx.fillStyle = '#fff5cc';
+  traceIsoDiamond(ctx, ix, iy, TILE_W, TILE_H);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Place sheared window frame directly on the wall
+  if (side === 'ne') {
+    ctx.transform(1, 0.5, 0, 1, ix + 8, iy - 62);
+  } else {
+    ctx.transform(1, -0.5, 0, 1, ix - 30, iy - 43);
+  }
+
+  ctx.fillStyle = '#3a2b22';
+  ctx.fillRect(0, 0, 22, 32);
+  ctx.fillStyle = wing.id === 'futur' ? '#1e3557' : '#8fd3f4';
+  ctx.fillRect(2, 2, 18, 28);
+  // Pixel sun/stars reflection
+  ctx.fillStyle = wing.id === 'futur' ? '#f5d76e' : '#e0f7ff';
+  ctx.fillRect(4, 4, 6, 8);
+  ctx.fillRect(12, 14, 5, 6);
+  // Window muntins (cross bars)
+  ctx.fillStyle = '#3a2b22';
+  ctx.fillRect(10, 0, 2, 32);
+  ctx.fillRect(0, 14, 22, 2);
+  ctx.restore();
+}
+
+/**
+ * Framed pixel-art painting mounted FLUSH on the North-East or North-West museum wall,
+ * complete with brass gallery spotlight, cartel plaque, and velvet rope in front!
+ */
+function drawWallExhibit(
+  ctx: CanvasRenderingContext2D,
+  ex: Exhibit,
+  restored: boolean,
+  highlighted: boolean,
+  isGuided: boolean,
+  time: number
+) {
+  const { ix, iy } = isoWorldOrigin(ex.x, ex.y);
+  const isNE = ex.display === 'wall-ne';
+
+  // Warm museum spotlight cone on the floor right in front of the painting
+  const floorX = isNE ? ix + 18 : ix - 18;
+  const floorY = iy + TILE_H * 0.5 + 8;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(floorX, floorY, highlighted ? 30 : 24, highlighted ? 15 : 12, 0, 0, Math.PI * 2);
+  ctx.fillStyle = restored ? '#fff3c4' : '#fb7185';
+  ctx.globalAlpha = highlighted ? 0.34 : 0.16;
+  ctx.fill();
+  if (highlighted || isGuided) {
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = isGuided ? '#f5d76e' : restored ? ex.accent : '#f43f5e';
     ctx.lineWidth = 2;
     ctx.stroke();
+  }
+  ctx.restore();
 
-    drawIsoBox(ctx, ix, cy, 46, 23, 18, '#3b4a73', '#1c243d', '#2b3659', 'rgba(255,255,255,0.16)');
+  // Draw the framed artwork sheared flat onto the isometric wall plane!
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (isNE) {
+    // Anchored along NE wall edge (slope +0.5)
+    ctx.transform(1, 0.5, 0, 1, ix + 4, iy - 64);
+  } else {
+    // Anchored along NW wall edge (slope -0.5)
+    ctx.transform(1, -0.5, 0, 1, ix - 44, iy - 42);
+  }
 
-    // Rotating 2006 -> 2046 hologram rings
-    const bob = Math.sin(time * 2.1) * 5;
-    const hY = cy - 46 + bob;
-    const grad = ctx.createRadialGradient(ix, hY, 4, ix, hY, 32);
-    grad.addColorStop(0, 'rgba(245, 185, 66, 0.85)');
-    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.35)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(ix, hY, 32, 0, Math.PI * 2);
-    ctx.fill();
+  const fw = 42;
+  const fh = 32;
 
-    ctx.strokeStyle = '#f5b942';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(ix, hY, 22, 9, Math.sin(time) * 0.3, 0, Math.PI * 2);
-    ctx.stroke();
+  // Brass picture spotlight lamp above frame
+  ctx.fillStyle = INK;
+  ctx.fillRect(fw * 0.5 - 9, -8, 18, 5);
+  ctx.fillStyle = '#e8b04b';
+  ctx.fillRect(fw * 0.5 - 8, -7, 16, 3);
+  // Subtle light trapezoid onto frame
+  ctx.fillStyle = restored ? 'rgba(255, 245, 196, 0.22)' : 'rgba(244, 63, 94, 0.2)';
+  ctx.beginPath();
+  ctx.moveTo(fw * 0.5 - 7, -4);
+  ctx.lineTo(fw * 0.5 + 7, -4);
+  ctx.lineTo(fw + 4, fh + 6);
+  ctx.lineTo(-4, fh + 6);
+  ctx.closePath();
+  ctx.fill();
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.ellipse(ix, hY, 16, 7, -Math.cos(time * 1.3) * 0.45, 0, Math.PI * 2);
-    ctx.stroke();
+  // Wall drop shadow
+  ctx.fillStyle = 'rgba(22, 19, 28, 0.42)';
+  ctx.fillRect(3, 3, fw, fh);
 
-    ctx.fillStyle = '#fff8e1';
-    ctx.font = '700 10px "JetBrains Mono", monospace';
+  // Ornate gilded 16-bit museum frame
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, fw, fh);
+  ctx.fillStyle = highlighted ? '#ffe07d' : restored ? '#e8b04b' : '#9f1239';
+  ctx.fillRect(2, 2, fw - 4, fh - 4);
+  ctx.fillStyle = restored ? '#9e6b1d' : '#4c0519';
+  ctx.fillRect(4, 4, fw - 8, fh - 8);
+  // Cream museum mat
+  ctx.fillStyle = '#f7f3e6';
+  ctx.fillRect(5, 5, fw - 10, fh - 10);
+
+  // Painting interior (32x22)
+  if (restored) {
+    const sprite = getPaintingSprite(ex.artifactKind);
+    ctx.drawImage(sprite, 6, 6, fw - 12, fh - 12);
+  } else {
+    const glitch = getGlitchSprite();
+    const jitter = Math.sin(time * 24 + ex.x) > 0.72 ? 2 : 0;
+    ctx.drawImage(glitch, 6 + jitter, 6, fw - 12, fh - 12);
+    // Retro 404 pixel bar across painting
+    ctx.fillStyle = '#16131c';
+    ctx.fillRect(9, 12, fw - 18, 9);
+    ctx.fillStyle = '#fb7185';
+    ctx.font = '700 7px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('2006 ⇄ 2046', ix, hY - 22);
+    ctx.fillText('404', fw * 0.5, 19);
+  }
+
+  // Tiny brass museum cartel plaque beside the painting
+  ctx.fillStyle = INK;
+  ctx.fillRect(fw + 3, fh - 11, 9, 7);
+  ctx.fillStyle = '#e8b04b';
+  ctx.fillRect(fw + 4, fh - 10, 7, 5);
+  ctx.fillStyle = '#5c3b28';
+  ctx.fillRect(fw + 5, fh - 8, 5, 1);
+
+  ctx.restore();
+
+  // Bouncing retro pixel '!' alert icon above corrupted wall paintings
+  if (!restored) {
+    const bounce = Math.round(Math.abs(Math.sin(time * 4.5)) * 6);
+    const bx = isNE ? ix + 24 : ix - 22;
+    const by = iy - 76 - bounce;
+    ctx.save();
+    ctx.fillStyle = INK;
+    ctx.fillRect(bx - 8, by - 9, 16, 16);
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(bx - 6, by - 7, 12, 12);
+    ctx.fillStyle = '#fff5f5';
+    ctx.fillRect(bx - 1, by - 5, 2, 5);
+    ctx.fillRect(bx - 1, by + 2, 2, 2);
     ctx.restore();
-    return;
-  }
-
-  if (prop.kind === 'plant') {
-    // Pot
-    drawIsoBox(ctx, ix, cy, 24, 12, 16, '#8b5a3c', '#5e3b25', '#734930');
-    // Foliage spheres
-    const sway = Math.sin(time * 1.8 + prop.x) * 1.5;
-    ctx.fillStyle = '#15803d';
-    ctx.beginPath();
-    ctx.arc(ix - 6 + sway, cy - 26, 11, 0, Math.PI * 2);
-    ctx.arc(ix + 7 + sway, cy - 24, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.arc(ix + sway, cy - 33, 12, 0, Math.PI * 2);
-    ctx.fill();
-    return;
-  }
-
-  if (prop.kind === 'bench') {
-    drawIsoBox(ctx, ix, cy, 38, 17, 11, '#946b47', '#543a24', '#704f32', 'rgba(0,0,0,0.25)');
-    return;
-  }
-
-  if (prop.kind === 'pillar') {
-    drawIsoBox(ctx, ix, cy, 26, 13, 62, '#3b5d8c', '#1c3152', '#284570', 'rgba(56,189,248,0.25)');
   }
 }
 
-function drawExhibit(
+/** Center-of-room glass vitrine / présentoir with velvet cushion & pixel-art specimen */
+function drawPedestalExhibit(
   ctx: CanvasRenderingContext2D,
   ex: Exhibit,
   restored: boolean,
@@ -535,259 +695,271 @@ function drawExhibit(
   const { ix, iy } = isoWorldOrigin(ex.x, ex.y);
   const cy = iy + TILE_H * 0.5;
 
-  // Floor spotlight halo
+  // Floor highlight halo
   ctx.save();
-  const haloColor = restored ? ex.accent : '#f43f5e';
-  const pulse = 0.5 + 0.5 * Math.sin(time * (restored ? 2.4 : 5.5) + ex.x);
   ctx.beginPath();
-  ctx.ellipse(
-    ix,
-    cy + 2,
-    highlighted ? 42 : 34,
-    highlighted ? 21 : 17,
-    0,
-    0,
-    Math.PI * 2
-  );
-  ctx.fillStyle = haloColor;
-  ctx.globalAlpha = highlighted ? 0.34 : 0.14 + pulse * 0.08;
+  ctx.ellipse(ix, cy + 3, highlighted ? 38 : 30, highlighted ? 19 : 15, 0, 0, Math.PI * 2);
+  ctx.fillStyle = restored ? '#fff3c4' : '#f43f5e';
+  ctx.globalAlpha = highlighted ? 0.34 : 0.16;
   ctx.fill();
-
   if (highlighted || isGuided) {
-    ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = isGuided ? '#f5b942' : haloColor;
+    ctx.globalAlpha = 0.92;
+    ctx.strokeStyle = isGuided ? '#f5d76e' : restored ? ex.accent : '#f43f5e';
     ctx.lineWidth = 2;
     ctx.stroke();
   }
   ctx.restore();
 
-  // Pedestal base
-  const pedTop = restored ? '#384668' : '#3a2234';
-  const pedLeft = restored ? '#1c243a' : '#241220';
-  const pedRight = restored ? '#2a3554' : '#321a2d';
-  drawIsoBox(
+  // Wooden/marble pedestal base with ink outline
+  drawRetroBox(
     ctx,
     ix,
     cy,
-    40,
-    20,
-    24,
-    pedTop,
-    pedLeft,
-    pedRight,
-    restored ? 'rgba(255,255,255,0.22)' : 'rgba(244,63,94,0.45)'
+    42,
+    21,
+    26,
+    '#d9c8a9', // top marble rim
+    '#66432e', // left mahogany face
+    '#82563c' // right mahogany face
   );
 
-  // Pedestal accent ring
+  // Brass info plaque on right face of pedestal
+  ctx.fillStyle = '#e8b04b';
+  ctx.fillRect(ix + 5, cy - 11, 8, 5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ix + 5, cy - 11, 8, 5);
+
+  // Velvet cushion on top of pedestal
+  traceIsoDiamond(ctx, ix, cy - 34, 30, 15);
+  ctx.fillStyle = restored ? '#8d2432' : '#4c0519';
+  ctx.fill();
+  ctx.strokeStyle = '#e8b04b';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Specimen inside vitrine
+  const bob = Math.round(Math.sin(time * 3 + ex.x) * 2.5);
+  const artY = cy - 52 + bob;
+
   ctx.save();
-  ctx.strokeStyle = haloColor;
+  ctx.imageSmoothingEnabled = false;
+  if (restored) {
+    const sprite = getArtifactSprite(ex.artifactKind);
+    ctx.drawImage(sprite, Math.round(ix - 15), Math.round(artY - 14), 30, 30);
+  } else {
+    const glitch = getGlitchSprite();
+    const jitter = Math.sin(time * 26 + ex.x) > 0.72 ? 2 : 0;
+    ctx.drawImage(glitch, Math.round(ix - 14 + jitter), Math.round(artY - 12), 28, 28);
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 13, artY - 4, 26, 11);
+    ctx.fillStyle = '#fb7185';
+    ctx.font = '700 7px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('404', ix, artY + 4);
+  }
+  ctx.restore();
+
+  // Retro Glass Vitrine Box over the specimen
+  const gh = 36;
+  const gBase = cy - 26;
+  ctx.save();
+  // Translucent cyan glass walls
+  ctx.fillStyle = restored ? 'rgba(186, 230, 253, 0.2)' : 'rgba(251, 113, 133, 0.18)';
+  ctx.beginPath();
+  ctx.moveTo(ix - 19, gBase);
+  ctx.lineTo(ix, gBase + 9.5);
+  ctx.lineTo(ix + 19, gBase);
+  ctx.lineTo(ix + 19, gBase - gh);
+  ctx.lineTo(ix, gBase - 9.5 - gh);
+  ctx.lineTo(ix - 19, gBase - gh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp pixel glass reflection streaks
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(ix - 20, cy - 23);
-  ctx.lineTo(ix, cy - 13);
-  ctx.lineTo(ix + 20, cy - 23);
+  ctx.moveTo(ix - 12, gBase - 12);
+  ctx.lineTo(ix - 6, gBase - 26);
+  ctx.moveTo(ix + 7, gBase - 18);
+  ctx.lineTo(ix + 11, gBase - 28);
+  ctx.stroke();
+
+  // Brass & ink vitrine frame edges
+  ctx.strokeStyle = restored ? '#e8b04b' : '#fb7185';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(ix - 19, gBase);
+  ctx.lineTo(ix - 19, gBase - gh);
+  ctx.moveTo(ix + 19, gBase);
+  ctx.lineTo(ix + 19, gBase - gh);
+  ctx.moveTo(ix, gBase + 9.5);
+  ctx.lineTo(ix, gBase + 9.5 - gh);
+  ctx.stroke();
+
+  // Glass top cap
+  traceIsoDiamond(ctx, ix, gBase - gh - 9.5, 38, 19);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fill();
+  ctx.strokeStyle = restored ? '#e8b04b' : '#fb7185';
   ctx.stroke();
   ctx.restore();
 
-  const bob = Math.sin(time * 2.8 + ex.x * 1.7) * 5;
-  const artY = cy - 48 + bob;
-
-  if (restored) {
-    // Glass vitrine shimmer behind artifact
+  // Bouncing pixel '!' beacon above corrupted pedestals
+  if (!restored) {
+    const bounce = Math.round(Math.abs(Math.sin(time * 4.5)) * 6);
+    const by = gBase - gh - 24 - bounce;
     ctx.save();
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.11)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.rect(ix - 17, cy - 68, 34, 44);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // Glowing procedural artifact
-    drawArtifact(ctx, ex, ix, artY, time);
-  } else {
-    // CORRUPTED MEMORY — glitching DOM bricks & warning beacon!
-    ctx.save();
-    const jitterX = Math.sin(time * 27 + ex.x) > 0.78 ? (Math.random() - 0.5) * 6 : 0;
-    // Floating red/violet corrupted data blocks
-    for (let i = 0; i < 4; i++) {
-      const a = time * 2.4 + (i * Math.PI) / 2;
-      const bx = ix + Math.cos(a) * 16 + jitterX;
-      const by = artY + Math.sin(a * 1.4) * 9;
-      ctx.fillStyle = i % 2 === 0 ? '#f43f5e' : '#a855f7';
-      ctx.fillRect(bx - 6, by - 4, 12, 8);
-      ctx.strokeStyle = '#ffe4e6';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx - 6, by - 4, 12, 8);
-    }
-
-    // Center glitch core
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#fb7185';
-    ctx.lineWidth = 2;
-    ctx.fillRect(ix - 14 + jitterX, artY - 12, 28, 22);
-    ctx.strokeRect(ix - 14 + jitterX, artY - 12, 28, 22);
-
-    ctx.fillStyle = '#fda4af';
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('404', ix + jitterX, artY + 3);
-
-    // Floating exclamation tag above
-    const bounce = Math.abs(Math.sin(time * 4)) * 6;
-    ctx.fillStyle = '#f43f5e';
-    ctx.beginPath();
-    ctx.arc(ix, cy - 78 - bounce, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 12px "Space Grotesk", sans-serif';
-    ctx.fillText('⚡', ix, cy - 74 - bounce);
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 8, by - 9, 16, 16);
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(ix - 6, by - 7, 12, 12);
+    ctx.fillStyle = '#fff5f5';
+    ctx.fillRect(ix - 1, by - 5, 2, 5);
+    ctx.fillRect(ix - 1, by + 2, 2, 2);
     ctx.restore();
   }
 }
 
-function drawArtifact(
+/** Draped red velvet ropes linking the 4 corner brass stanchions of a centerpiece vitrine */
+function drawVelvetRopesAround(
   ctx: CanvasRenderingContext2D,
-  ex: Exhibit,
-  x: number,
-  y: number,
-  time: number
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
 ) {
+  const corners = [
+    isoWorldOrigin(x1, y1),
+    isoWorldOrigin(x2, y1),
+    isoWorldOrigin(x2, y2),
+    isoWorldOrigin(x1, y2),
+  ];
   ctx.save();
-  // Soft glow
-  const g = ctx.createRadialGradient(x, y, 2, x, y, 22);
-  g.addColorStop(0, ex.accent);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalAlpha = 0.45;
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // Emoji + crisp orbital halo
-  ctx.strokeStyle = ex.accent;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.ellipse(x, y + 6, 15, 5, Math.sin(time * 1.5) * 0.25, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.font = '22px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(ex.emoji, x, y - 2);
+  ctx.strokeStyle = '#a82233';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 4; i++) {
+    const a = corners[i];
+    const b = corners[(i + 1) % 4];
+    const ax = a.ix;
+    const ay = a.iy + TILE_H * 0.5 - 12;
+    const bx = b.ix;
+    const by = b.iy + TILE_H * 0.5 - 12;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo((ax + bx) * 0.5, (ay + by) * 0.5 + 6, bx, by);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerState, time: number) {
+function drawProp(ctx: CanvasRenderingContext2D, prop: PropDef, time: number) {
+  const { ix, iy } = isoWorldOrigin(prop.x, prop.y);
+  const cy = iy + TILE_H * 0.5;
+
+  if (prop.kind === 'ropePost') {
+    // Brass museum stanchion
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 4, cy - 2, 8, 4);
+    ctx.fillStyle = '#e8b04b';
+    ctx.fillRect(ix - 1.5, cy - 15, 3, 14);
+    ctx.fillStyle = '#ffe07d';
+    ctx.fillRect(ix - 2.5, cy - 17, 5, 4);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ix - 2.5, cy - 17, 5, 4);
+    return;
+  }
+
+  if (prop.kind === 'plant') {
+    // Terracotta pot
+    drawRetroBox(ctx, ix, cy, 22, 11, 14, '#c76d44', '#8c4427', '#a85432');
+    // Chunky pixel-art ficus foliage
+    const sway = Math.round(Math.sin(time * 2 + prop.x));
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 12 + sway, cy - 35, 24, 20);
+    ctx.fillStyle = '#2a6642';
+    ctx.fillRect(ix - 10 + sway, cy - 33, 20, 16);
+    ctx.fillStyle = '#4ba363';
+    ctx.fillRect(ix - 8 + sway, cy - 39, 16, 14);
+    ctx.fillStyle = '#9ad663';
+    ctx.fillRect(ix - 5 + sway, cy - 37, 6, 5);
+    return;
+  }
+
+  if (prop.kind === 'bench') {
+    // Classic tufted red-velvet museum gallery bench
+    drawRetroBox(ctx, ix, cy, 40, 18, 8, '#7a4e32', '#4a2e1d', '#613d27');
+    drawRetroBox(ctx, ix, cy - 8, 36, 15, 5, '#b02e3e', '#781d29', '#942533');
+    return;
+  }
+
+  if (prop.kind === 'desk') {
+    // Museum reception / billetterie desk in the Hall
+    drawRetroBox(ctx, ix, cy, 46, 22, 22, '#e3cfa9', '#5c3b28', '#784e35');
+    // Little pixel ticket stack & golden bell
+    ctx.fillStyle = '#f7f3e6';
+    ctx.fillRect(ix - 8, cy - 26, 9, 4);
+    ctx.fillStyle = '#e8b04b';
+    ctx.fillRect(ix + 5, cy - 26, 5, 4);
+    ctx.fillStyle = INK;
+    ctx.fillRect(ix - 12, cy - 11, 16, 6);
+    ctx.fillStyle = '#f5d76e';
+    ctx.font = '700 5px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('INFO', ix - 4, cy - 6);
+    return;
+  }
+
+  if (prop.kind === 'pillar') {
+    // Classical marble column in the Rotonde du Futur
+    drawRetroBox(ctx, ix, cy, 26, 13, 62, '#e6edf5', '#7e8fa6', '#a8b8cc');
+    drawRetroBox(ctx, ix, cy - 58, 30, 15, 6, '#e8b04b', '#9e6b1d', '#c78c2e');
+  }
+}
+
+function drawRetroPlayer(ctx: CanvasRenderingContext2D, player: PlayerState, time: number) {
   const { ix, iy } = isoWorldOrigin(player.x, player.y);
   const cy = iy + TILE_H * 0.5;
   const moving = Math.hypot(player.vx, player.vy) > 0.05;
-  const bob = moving ? Math.abs(Math.sin(player.walkPhase * 10)) * 4 : Math.sin(time * 2.5) * 1.2;
+
+  const frameIdx = moving ? (Math.floor(player.walkPhase * 8) % 2 === 0 ? 1 : 2) : 0;
+  const bob = moving ? 0 : Math.round(Math.sin(time * 3) * 0.8);
+  const sprite = getPlayerSprite(frameIdx);
 
   ctx.save();
-  // Shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.imageSmoothingEnabled = false;
+  // Crisp pixel ground shadow
+  ctx.fillStyle = 'rgba(22, 19, 28, 0.42)';
   ctx.beginPath();
-  ctx.ellipse(ix, cy + 2, 13, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(ix, cy + 2, 12, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs
-  const legSwing = moving ? Math.sin(player.walkPhase * 10) * 4 : 0;
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 3.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(ix - 4, cy - 12 - bob);
-  ctx.lineTo(ix - 4 + legSwing, cy - 1);
-  ctx.moveTo(ix + 4, cy - 12 - bob);
-  ctx.lineTo(ix + 4 - legSwing, cy - 1);
-  ctx.stroke();
-
-  // Coat / Torso (Time traveler jacket)
-  ctx.fillStyle = '#38bdf8';
-  ctx.beginPath();
-  ctx.roundRect(ix - 9, cy - 29 - bob, 18, 19, 6);
-  ctx.fill();
-  ctx.strokeStyle = '#e0f2fe';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  // Gold scarf
-  ctx.fillStyle = '#f5b942';
-  ctx.fillRect(ix - 8, cy - 29 - bob, 16, 4);
-
-  // Head
-  ctx.fillStyle = '#fde68a';
-  ctx.beginPath();
-  ctx.arc(ix, cy - 37 - bob, 8.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Hair / Visor cap
-  ctx.fillStyle = '#1e293b';
-  ctx.beginPath();
-  ctx.arc(ix, cy - 39.5 - bob, 8.5, Math.PI, Math.PI * 2);
-  ctx.fill();
-
-  // Eyes facing subtle direction
-  const lookX = Math.max(-2.5, Math.min(2.5, player.facingX * 2.5));
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.arc(ix - 2.5 + lookX, cy - 36.5 - bob, 1.3, 0, Math.PI * 2);
-  ctx.arc(ix + 2.5 + lookX, cy - 36.5 - bob, 1.3, 0, Math.PI * 2);
-  ctx.fill();
+  const flip = player.facingX < -0.15;
+  ctx.translate(Math.round(ix), Math.round(cy - 2 + bob));
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(sprite, -15, -40, 30, 40);
   ctx.restore();
 }
 
-function drawGuideBot(ctx: CanvasRenderingContext2D, bot: BotState, time: number) {
+function drawRetroBot(ctx: CanvasRenderingContext2D, bot: BotState, time: number) {
   const { ix, iy } = isoWorldOrigin(bot.x, bot.y);
   const cy = iy + TILE_H * 0.5;
-  const hover = Math.sin(time * 3.8) * 5;
+  const hover = Math.round(Math.sin(time * 4) * 4);
+  const sprite = getBotSprite();
 
   ctx.save();
-  // Soft cyan ground glow
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(22, 19, 28, 0.35)';
   ctx.beginPath();
-  ctx.ellipse(ix, cy + 2, 10, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(ix, cy + 2, 9, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
-
-  // Bot sphere body
-  const by = cy - 28 + hover;
-  ctx.fillStyle = '#f8fafc';
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(ix, by, 9.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Visor
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.roundRect(ix - 6.5, by - 3.5, 13, 6.5, 3);
-  ctx.fill();
-
-  // Blinking happy cyan eyes
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(ix - 4, by - 1.5, 2.5, 2.5);
-  ctx.fillRect(ix + 1.5, by - 1.5, 2.5, 2.5);
-
-  // Antenna
-  ctx.strokeStyle = '#f5b942';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(ix, by - 9.5);
-  ctx.lineTo(ix, by - 15);
-  ctx.stroke();
-  ctx.fillStyle = '#f5b942';
-  ctx.beginPath();
-  ctx.arc(ix, by - 16, 2.2, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.drawImage(sprite, Math.round(ix - 13), Math.round(cy - 38 + hover), 26, 26);
   ctx.restore();
 }
 
-function drawFloatingBadge(
+function drawRetroTooltip(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -796,31 +968,32 @@ function drawFloatingBadge(
   accent: string
 ) {
   ctx.save();
-  ctx.font = '700 13px "Space Grotesk", sans-serif';
-  const tw = ctx.measureText(title).width;
-  ctx.font = '600 11px "Space Grotesk", sans-serif';
-  const sw = ctx.measureText(sub).width;
-  const w = Math.max(tw, sw) + 28;
-  const h = 44;
-  const bx = Math.max(12, Math.min(ctx.canvas.width - w - 12, x - w * 0.5));
-  const by = Math.max(78, y - h);
+  ctx.font = '700 13px "VT323", "JetBrains Mono", monospace';
+  const tw = ctx.measureText(title).width + 24;
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  const sw = ctx.measureText(sub).width + 24;
+  const w = Math.max(tw, sw, 210);
+  const h = 46;
+  const bx = Math.round(Math.max(12, Math.min(ctx.canvas.width - w - 12, x - w * 0.5)));
+  const by = Math.round(Math.max(80, y - h));
 
-  ctx.fillStyle = 'rgba(10, 15, 30, 0.92)';
+  // Stepped retro pixel box shadow
+  ctx.fillStyle = INK;
+  ctx.fillRect(bx + 3, by + 3, w, h);
+  ctx.fillStyle = '#20192b';
+  ctx.fillRect(bx, by, w, h);
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, w, h, 10);
-  ctx.fill();
-  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx + 1, by + 1, w - 2, h - 2);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#fdf8ea';
   ctx.font = '700 13px "Space Grotesk", sans-serif';
-  ctx.fillText(title, bx + w * 0.5, by + 18);
+  ctx.fillText(title, bx + w * 0.5, by + 19);
 
   ctx.fillStyle = accent;
-  ctx.font = '600 11px "Space Grotesk", sans-serif';
-  ctx.fillText(sub, bx + w * 0.5, by + 35);
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillText(sub, bx + w * 0.5, by + 36);
   ctx.restore();
 }
 
@@ -830,26 +1003,25 @@ function drawMinimap(
   viewH: number,
   state: MuseumRenderState
 ) {
+  if (viewW < 640) return;
   const scale = 6.2;
-  const pad = 12;
-  const mapW = MAP_WIDTH * scale + pad * 2;
-  const mapH = MAP_HEIGHT * scale + pad * 2;
+  const pad = 10;
+  const mapW = Math.round(MAP_WIDTH * scale + pad * 2);
+  const mapH = Math.round(MAP_HEIGHT * scale + pad * 2);
   const ox = viewW - mapW - 18;
   const oy = viewH - mapH - 18;
 
-  if (viewW < 640) return;
-
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 15, 28, 0.82)';
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(ox, oy, mapW, mapH, 12);
-  ctx.fill();
-  ctx.stroke();
+  // Retro pixel box border
+  ctx.fillStyle = INK;
+  ctx.fillRect(ox + 3, oy + 3, mapW, mapH);
+  ctx.fillStyle = '#1f1829';
+  ctx.fillRect(ox, oy, mapW, mapH);
+  ctx.strokeStyle = '#e8b04b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ox + 1, oy + 1, mapW - 2, mapH - 2);
 
-  // Corridors
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.3)';
+  ctx.fillStyle = '#5c493b';
   for (const c of CORRIDORS) {
     ctx.fillRect(
       ox + pad + c.x1 * scale,
@@ -859,18 +1031,18 @@ function drawMinimap(
     );
   }
 
-  // Wings
   for (const w of WINGS) {
     ctx.fillStyle = w.accent;
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.25;
     ctx.fillRect(
       ox + pad + w.bounds.x1 * scale,
       oy + pad + w.bounds.y1 * scale,
       (w.bounds.x2 - w.bounds.x1 + 1) * scale,
       (w.bounds.y2 - w.bounds.y1 + 1) * scale
     );
-    ctx.globalAlpha = 0.7;
+    ctx.globalAlpha = 0.85;
     ctx.strokeStyle = w.accent;
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(
       ox + pad + w.bounds.x1 * scale,
       oy + pad + w.bounds.y1 * scale,
@@ -880,35 +1052,36 @@ function drawMinimap(
   }
   ctx.globalAlpha = 1;
 
-  // Exhibits dots
+  // Exhibits: squares for wall paintings, diamonds for center vitrines
   for (const ex of EXHIBITS) {
     const restored = state.restoredIds.has(ex.id);
-    const exX = ox + pad + ex.x * scale;
-    const exY = oy + pad + ex.y * scale;
-    ctx.fillStyle = restored ? '#34d399' : '#f43f5e';
-    ctx.beginPath();
-    ctx.arc(exX, exY, restored ? 3.2 : 3.8 + Math.sin(state.time * 6) * 0.8, 0, Math.PI * 2);
-    ctx.fill();
+    const exX = Math.round(ox + pad + ex.x * scale);
+    const exY = Math.round(oy + pad + ex.y * scale);
+    ctx.fillStyle = restored ? '#4da870' : '#f43f5e';
+    if (ex.display === 'pedestal') {
+      ctx.fillRect(exX - 3, exY - 3, 6, 6);
+      ctx.strokeStyle = '#fdf8ea';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(exX - 3, exY - 3, 6, 6);
+    } else {
+      ctx.fillRect(exX - 3, exY - 2, 6, 4);
+    }
   }
 
-  // Player dot
-  const px = ox + pad + state.player.x * scale;
-  const py = oy + pad + state.player.y * scale;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
+  // Player pixel dot
+  const px = Math.round(ox + pad + state.player.x * scale);
+  const py = Math.round(oy + pad + state.player.y * scale);
+  ctx.fillStyle = '#f5d76e';
+  ctx.fillRect(px - 3, py - 3, 6, 6);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(px - 3, py - 3, 6, 6);
   ctx.restore();
 }
 
 export function getWingAt(wx: number, wy: number): WingId {
   const zone = getTileZone(Math.floor(wx), Math.floor(wy));
   if (zone && zone !== 'corridor') return zone;
-  // Nearest wing fallback while inside a corridor
   let best: WingId = 'hall';
   let bestD = Infinity;
   for (const w of WINGS) {

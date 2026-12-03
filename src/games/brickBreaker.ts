@@ -550,9 +550,15 @@ export class BrickBreakerGame {
       ctx.translate((Math.random() - 0.5) * this.shake * 2, (Math.random() - 0.5) * this.shake * 2);
     }
 
-    // Background arena
-    ctx.fillStyle = '#090e1d';
+    // Background retro arcade CRT arena
+    ctx.fillStyle = '#140f20';
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle retro CRT horizontal scanlines
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    for (let sy = 0; sy < H; sy += 4) {
+      ctx.fillRect(0, sy, W, 2);
+    }
 
     // Subtle browser window frame behind bricks (the "website page" being revealed!)
     const aliveCount = this.bricks.filter((b) => b.alive).length;
