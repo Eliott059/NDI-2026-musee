@@ -11,7 +11,9 @@ Projetés en **2046** par une obscure IA, vous revenez en **2026** pour bâtir u
   - **Galerie des Collections Insolites (2027–2033)** (Concours Lépine, biomimétisme & sérendipité)
   - **Salon Transition & Collectifs (2028–2037)** (Villes-éponges, cargos véliques, dessalement passif, rail léger)
   - **Rotonde Sciences & Horizon 2046 (2038–2046)** (Batteries sodium-lignine, archivage ADN/silice, prothèses open-source, Babelia)
-  - **Pavillon des Expositions Éphémères (Sud)** : **2 cycles temporaires interchangeables en direct** (*Objets Réparés & Low-Tech* vs *Hasards Heureux de Laboratoire*) qui renouvellent physiquement les tableaux et la vitrine de la salle.
+  - **Grande Nef Éphémère — Avancées Handicap (Sud)** : **14 pièces dédiées aux avancées pour le handicap (2027–2044)** réparties en **2 volets interchangeables en direct** :
+    - *Volet 1 (8 pièces)* : Pont digital cerveau-rachis, Prothèse bionique tactile NeuroMain, Exosquelette souple, Prothèses pédiatriques 3D open-source, Fauteuil gyroscopique franchisseur d'escaliers, Hydrogel de régénération du rachis, Implant cochléaire optogénétique, Implant rétinien photovoltaïque.
+    - *Volet 2 (6 pièces)* : Décodeur vocal non-invasif SLA/aphasie, Afficheur braille de poche magnétique, Lunettes de sous-titrage & LSF, Gants textiles traducteurs LSF, Ceinture haptique de navigation, Standard web anti-surcharge cognitive FALC+.
 - **4 Visites Guidées thématiques avec Linus Torvalds** : parcours étape par étape avec fil d'Ariane doré, commentaires de guide, cartels d'inventaire (`INV-2030-I02`, matériaux & supports) et synthèse audio.
 - **Double mécanique Défi Casse-site** :
   1. **Casse-Souvenir** : casse-briques généré à partir des **propriétés réelles de chaque œuvre** (matériaux, chiffres clés, lieux, obstacles résolus et brique déclic « Eurêka ») pour reconstituer progressivement la fiche et débloquer son cartel complet.

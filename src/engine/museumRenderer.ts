@@ -167,7 +167,10 @@ function isCarpetTile(tx: number, ty: number, zone: WingId | 'corridor'): boolea
     return (tx === 12 || tx === 13) && ty >= 3 && ty <= 7;
   }
   if (zone === 'ephemere') {
-    return (tx === 12 || tx === 13) && ty >= 19 && ty <= 23;
+    return (
+      ((tx === 12 || tx === 13) && ty >= 19 && ty <= 24) ||
+      ((ty === 21 || ty === 24) && tx >= 7 && tx <= 18)
+    );
   }
   return false;
 }
@@ -178,10 +181,11 @@ function hasDecorativeWindow(tx: number, ty: number, side: 'ne' | 'nw'): boolean
       (tx === 15 && ty === 9) ||
       (tx === 6 && ty === 8) ||
       (tx === 19 && ty === 8) ||
-      (tx === 16 && ty === 1)
+      (tx === 16 && ty === 1) ||
+      (tx === 18 && ty === 19)
     );
   }
-  return (tx === 1 && ty === 10) || (tx === 8 && ty === 4) || (tx === 9 && ty === 21);
+  return (tx === 1 && ty === 10) || (tx === 8 && ty === 4) || (tx === 5 && ty === 20);
 }
 
 export function renderMuseum(
@@ -369,10 +373,9 @@ export function renderMuseum(
     ctx.restore();
   }
 
-  // 7. Velvet ropes around the 3 centerpiece vitrines (Hall, Futur Babelia, Ephemeral Pavilion)
+  // 7. Velvet ropes around the centerpiece vitrines (Hall & Futur Babelia)
   drawVelvetRopesAround(ctx, 11.9, 11.7, 13.7, 13.3);
   drawVelvetRopesAround(ctx, 13.6, 3.7, 15.4, 5.3);
-  drawVelvetRopesAround(ctx, 11.9, 21.2, 13.7, 22.8);
 
   // 8. Depth-sorted floor drawables
   const drawables: DrawableEntity[] = [];
@@ -1009,7 +1012,7 @@ function drawMinimap(
   state: MuseumRenderState
 ) {
   if (viewW < 640) return;
-  const scale = 5.4;
+  const scale = 5.0;
   const pad = 10;
   const mapW = Math.round(MAP_WIDTH * scale + pad * 2);
   const mapH = Math.round(MAP_HEIGHT * scale + pad * 2);

@@ -53,7 +53,7 @@ function readProgressCookie(): SavedProgress | null {
         const parsed = JSON.parse(raw) as Partial<SavedProgress>;
         return {
           restored: Array.isArray(parsed.restored) ? parsed.restored : [],
-          season: parsed.season === 'labo' ? 'labo' : 'lowtech',
+          season: parsed.season === 'sensoriel' ? 'sensoriel' : 'moteur',
           highContrast: Boolean(parsed.highContrast),
         };
       }
@@ -181,7 +181,7 @@ const wingButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.wi
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const savedCookie = readProgressCookie();
-let activeSeason: EphemeralSeasonId = savedCookie?.season ?? 'lowtech';
+let activeSeason: EphemeralSeasonId = savedCookie?.season ?? 'moteur';
 let activeExhibits: Exhibit[] = getActiveExhibits(activeSeason);
 const restoredIds = loadRestoredIds();
 const hallSpawn = getWingById('hall').spawn;
@@ -243,6 +243,20 @@ const npcs: NpcVisitor[] = [
     ],
     wpIndex: 1,
     pauseTimer: 2.6,
+    facingX: 1,
+  },
+  {
+    x: 9.8,
+    y: 21.3,
+    variant: 1,
+    waypoints: [
+      { x: 7.4, y: 20.8 },
+      { x: 11.4, y: 24.4 },
+      { x: 17.5, y: 24.4 },
+      { x: 15.6, y: 20.8 },
+    ],
+    wpIndex: 1,
+    pauseTimer: 1.9,
     facingX: 1,
   },
 ];
@@ -370,14 +384,15 @@ function setEphemeralSeason(season: EphemeralSeasonId, announce = true) {
     ephTour.exhibitIds = activeExhibits
       .filter((e) => e.wing === 'ephemere')
       .map((e) => e.id);
+    ephTour.duration = `${ephTour.exhibitIds.length} étapes · Grande Nef Sud`;
   }
 
   const seasonDef = EPHEMERAL_SEASONS.find((s) => s.id === season)!;
   saveProgress();
   if (announce) {
-    spawnWorldSparks(12.8, 21.8, '#c084fc', 30);
-    guideTitleEl.textContent = 'Linus Torvalds · Pavillon Éphémère';
-    guideTextEl.textContent = `Exposition temporaire installée : « ${seasonDef.title} ». Rendez-vous au Pavillon Sud pour découvrir les 3 nouvelles pièces !`;
+    spawnWorldSparks(12.8, 22.0, '#c084fc', 36);
+    guideTitleEl.textContent = 'Linus Torvalds · Grande Nef Handicap';
+    guideTextEl.textContent = `Exposition temporaire installée : « ${seasonDef.title} » (${activeExhibits.filter((e) => e.wing === 'ephemere').length} pièces exposées dans la Grande Nef Sud).`;
     sound.powerup();
   }
 }
@@ -765,7 +780,7 @@ guideSpeakBtn.addEventListener('click', () => {
 });
 
 btnCycleEphemere.addEventListener('click', () => {
-  const next: EphemeralSeasonId = activeSeason === 'lowtech' ? 'labo' : 'lowtech';
+  const next: EphemeralSeasonId = activeSeason === 'moteur' ? 'sensoriel' : 'moteur';
   setEphemeralSeason(next, true);
 });
 

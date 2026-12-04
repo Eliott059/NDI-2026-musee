@@ -4,7 +4,7 @@ export type DisplayKind = 'wall-ne' | 'wall-nw' | 'pedestal';
 
 export type ExhibitionType = 'permanente' | 'insolite' | 'ephemere';
 
-export type EphemeralSeasonId = 'lowtech' | 'labo';
+export type EphemeralSeasonId = 'moteur' | 'sensoriel';
 
 export type ArtifactKind =
   | 'reparabilite'
@@ -19,14 +19,24 @@ export type ArtifactKind =
   | 'train'
   | 'battery'
   | 'dna'
-  | 'prosthetic'
+  | 'geothermal'
   | 'book'
-  | 'fridge'
+  // Handicap Ephemeral Cycle 1 (Moteur, Rachis & Prothèses)
+  | 'spine'
+  | 'bionicHand'
+  | 'exo'
+  | 'prosthetic'
+  | 'hydrogel'
+  | 'wheelchair'
+  | 'cochlear'
+  | 'retina'
+  // Handicap Ephemeral Cycle 2 (Interfaces, Sensoriel & Cognitif)
+  | 'speechBci'
   | 'braille'
-  | 'bike'
-  | 'ink'
-  | 'algae'
-  | 'glass';
+  | 'captions'
+  | 'signGlove'
+  | 'sonarBelt'
+  | 'cognitive';
 
 export interface WingDef {
   id: WingId;
@@ -53,7 +63,6 @@ export interface Exhibit {
   inventoryNo: string;
   wing: WingId;
   exhibitionType: ExhibitionType;
-  /** Present only for exhibits belonging to the switchable Ephemeral Pavilion */
   ephemeralSeason?: EphemeralSeasonId;
   display: DisplayKind;
   x: number;
@@ -69,19 +78,14 @@ export interface Exhibit {
   origin: string;
   impact: string;
   quote: string;
-  /** Realistic museum guide commentary read by Linus Torvalds during guided tours */
   guideNote: string;
   accent: string;
   artifactKind: ArtifactKind;
   initiallyRestored: boolean;
   difficulty: 1 | 2 | 3;
-  /** Obstacles / problems solved by the exhibit (armored red bricks) */
   obstacles: string[];
-  /** Materials & scientific components defining the exhibit (cyan bricks) */
   materialWords: string[];
-  /** Defining properties, numbers, origin & impact words (gold/emerald bricks) */
   propertyWords: string[];
-  /** Core breakthrough keyword for the explosive Eureka brick */
   eurekaWord: string;
 }
 
@@ -109,20 +113,22 @@ export interface PropDef {
 }
 
 export const MAP_WIDTH = 26;
-export const MAP_HEIGHT = 26;
+export const MAP_HEIGHT = 28;
 
 export const EPHEMERAL_SEASONS: EphemeralSeasonDef[] = [
   {
-    id: 'lowtech',
-    title: 'Objets Réparés & Ingéniosité Low-Tech',
-    dates: 'Expo temporaire · Cycle Automne-Hiver 2046',
-    subtitle: 'Prototypes sobres, réparables à la main et libres de droits (2027–2035).',
+    id: 'moteur',
+    title: 'Avancées Handicap : Rachis, Prothèses & Sens',
+    dates: 'Expo Éphémère · Volet 1 (8 pièces · 2027–2042)',
+    subtitle:
+      'Ponts cerveau-rachis, prothèses bioniques tactiles, exosquelettes souples, régénération médullaire, implants cochléaires et rétiniens.',
   },
   {
-    id: 'labo',
-    title: 'Hasards Heureux de Laboratoire',
-    dates: 'Expo temporaire · Cycle Printemps-Été 2046',
-    subtitle: 'Trois découvertes scientifiques nées d’erreurs de manipulation (2027–2035).',
+    id: 'sensoriel',
+    title: 'Avancées Handicap : Parole, Vision & Autonomie',
+    dates: 'Expo Éphémère · Volet 2 (6 pièces · 2030–2044)',
+    subtitle:
+      'Décodeurs vocaux SLA, braille magnétique open-hardware, lunettes LSF, gants de traduction, navigation haptique et lecture inclusive.',
   },
 ];
 
@@ -205,13 +211,13 @@ export const WINGS: WingDef[] = [
   },
   {
     id: 'ephemere',
-    name: 'Pavillon des Expositions Éphémères',
-    era: 'Exposition Temporaire · Rotation Live',
-    shortName: 'Expo Éphémère',
+    name: 'Grande Nef Éphémère — Avancées Handicap',
+    era: 'Exposition Temporaire · 2027 – 2044',
+    shortName: 'Expo Handicap',
     exhibitionLabel: 'EXPOSITION ÉPHÉMÈRE',
     accent: '#c084fc',
-    floorPrimary: '#b8a8be',
-    floorSecondary: '#a796ad',
+    floorPrimary: '#c2b3c8',
+    floorSecondary: '#b1a0b8',
     carpetColor: '#5b2e6e',
     carpetTrim: '#e8b04b',
     wallUpperLeft: '#3a2b4a',
@@ -219,8 +225,8 @@ export const WINGS: WingDef[] = [
     wallLowerLeft: '#261b33',
     wallLowerRight: '#322442',
     wallTrim: '#d8a648',
-    bounds: { x1: 9, y1: 19, x2: 16, y2: 24 },
-    spawn: { x: 12.8, y: 20.2 },
+    bounds: { x1: 5, y1: 19, x2: 20, y2: 26 },
+    spawn: { x: 12.8, y: 20.4 },
   },
 ];
 
@@ -231,13 +237,9 @@ export const CORRIDORS: {
   y2: number;
   carpetColor: string;
 }[] = [
-  // Hall <-> Insolites (west)
   { x1: 7, y1: 12, x2: 9, y2: 14, carpetColor: '#8d2432' },
-  // Hall <-> Collectifs (east)
   { x1: 16, y1: 12, x2: 18, y2: 14, carpetColor: '#8d2432' },
-  // Hall <-> Futur (north)
   { x1: 11, y1: 7, x2: 14, y2: 9, carpetColor: '#294678' },
-  // Hall <-> Pavillon Éphémère (south)
   { x1: 11, y1: 16, x2: 14, y2: 19, carpetColor: '#5b2e6e' },
 ];
 
@@ -634,7 +636,7 @@ export const ALL_EXHIBITS: Exhibit[] = [
     eurekaWord: 'GRAVURE 5D',
   },
   {
-    id: 'protheses-open-2043',
+    id: 'geothermie-fermee-2043',
     inventoryNo: 'INV-2043-F03',
     wing: 'futur',
     exhibitionType: 'permanente',
@@ -644,26 +646,26 @@ export const ALL_EXHIBITS: Exhibit[] = [
     viewX: 10.6,
     viewY: 5.7,
     year: '2043',
-    category: 'Exposition Permanente · Vitrine Médicale',
-    materials: 'Polymère biosourcé imprimé 3D, capteurs myoélectriques open-hardware',
-    title: 'Prothèses Myoélectriques Open-Source Évolutives',
-    subtitle: 'Imprimables localement et ajustables à mesure que l’enfant grandit',
+    category: 'Exposition Permanente · Coupe Énergétique',
+    materials: 'Échangeur fermé acier inoxydable, fluide caloporteur neutre',
+    title: 'Géothermie Urbaine en Boucle Fermée Profonde',
+    subtitle: 'Chauffer et rafraîchir un quartier entier 24h/24 sans fracturation',
     story:
-      "S'appuyant sur des décennies de travail associatif (e-NABLE, Bionico) et la certification médicale ouverte de 2043, ces prothèses légères captent les micro-signaux musculaires sans chirurgie. Leurs plans paramétriques permettent aux hôpitaux locaux d'imprimer une pièce de remplacement en 4 heures pour moins de 80 €.",
-    origin: 'Réseau international de makers, ergothérapeutes & hôpitaux publics',
+      "Généralisée sur les réseaux de chaleur urbains en 2043, la géothermie profonde en boucle fermée (type radiateur souterrain étanche) capte la chaleur de la roche sans jamais pomper ni fracturer les nappes. Elle fournit chaleur l'hiver et fraîcheur l'été en silence, avec une emprise au sol minuscule.",
+    origin: 'Géophysiciens européens & régies publiques de chauffage urbain',
     impact:
-      'Divise par vingt le coût d’appareillage pédiatrique dans le monde entier en 2046.',
-    quote: '« Un fichier libre bien conçu peut redonner un geste à l’autre bout de la planète. »',
+      'Remplace les chaudières gaz de centaines d’hôpitaux, logements et campus universitaires en 2046.',
+    quote: '« Sous nos pieds brûle un chauffage central gratuit qui ne dépend ni du vent ni des nuages. »',
     guideNote:
-      "Voilà ce que produit la rencontre entre open-source et médecine : des prothèses réparables, personnalisées et accessibles sans barrière financière.",
-    accent: '#38bdf8',
-    artifactKind: 'prosthetic',
+      "Cette maquette en coupe montre le circuit fermé étanche : zéro sismicité induite, zéro émission, disponible 365 jours par an.",
+    accent: '#fb923c',
+    artifactKind: 'geothermal',
     initiallyRestored: false,
     difficulty: 3,
-    obstacles: ['COÛT X20', 'ATTENTE', 'CHIRURGIE', 'BREVETS'],
-    materialWords: ['POLYMÈRE', 'BIOSOURCÉ', 'IMPRIMÉ 3D', 'CAPTEURS', 'MYOÉLEC', 'OPEN-HW'],
-    propertyWords: ['2043', '80 EUROS', '4 HEURES', 'ÉVOLUTIF', 'ENFANTS', 'HÔPITAUX', 'MAKERS', 'E-NABLE', 'BIONICO', 'LIBRE'],
-    eurekaWord: 'MYOÉLECTRIQUE',
+    obstacles: ['GAZ FOSSILE', 'INTERMITTENT', 'FRACTURATION', 'PIC HIVER'],
+    materialWords: ['BOUCLE CLOSE', 'ROCHE CHAUDE', 'INOX', 'CALOPORTEUR', 'FORAGE', 'ÉCHANGEUR'],
+    propertyWords: ['2043', '24H / 24', 'SILENCIEUX', 'QUARTIERS', 'HÔPITAUX', '0 CO2', 'ÉTÉ/HIVER', 'COMPACT', 'LOCAL', 'STABLE'],
+    eurekaWord: 'BOUCLE FERMÉE',
   },
   {
     id: 'babelia-2046',
@@ -687,7 +689,7 @@ export const ALL_EXHIBITS: Exhibit[] = [
       "En 2046, l'accès au savoir ne dépend plus ni du débit Internet, ni de la langue maternelle, ni du handicap.",
     quote: "« Un futur réussi n'est pas celui qui éblouit, mais celui où personne ne reste devant la porte. »",
     guideNote:
-      "Notre dernière pièce de la Rotonde 2046 : une technologie sobre, hors-ligne et universellement accessible. C'est pour transmettre cela que ce musée existe.",
+      "Notre dernière pièce de la Rotonde 2046 : une technologie sobre, hors-ligne et universellement accessible.",
     accent: '#59b7e8',
     artifactKind: 'book',
     initiallyRestored: false,
@@ -698,220 +700,508 @@ export const ALL_EXHIBITS: Exhibit[] = [
     eurekaWord: 'MAILLAGE',
   },
 
-  // ── PAVILLON ÉPHÉMÈRE — SAISON A : LOW-TECH & OBJETS RÉPARÉS (2027–2035) ───
+  // ═══════════════════════════════════════════════════════════════════════════
+  // GRANDE NEF ÉPHÉMÈRE — VOLET 1 : HANDICAP MOTEUR, RACHIS, PROTHÈSES & SENS
+  // (8 pièces exposées simultanément dans le Pavillon Sud : 4 murs + 4 vitrines)
+  // ═══════════════════════════════════════════════════════════════════════════
   {
-    id: 'eph-frigo-argile',
-    inventoryNo: 'TEMP-A01-2029',
+    id: 'handi-pont-rachis',
+    inventoryNo: 'HANDI-A01-2027',
     wing: 'ephemere',
     exhibitionType: 'ephemere',
-    ephemeralSeason: 'lowtech',
+    ephemeralSeason: 'moteur',
     display: 'wall-ne',
-    x: 10.0,
+    x: 7.0,
     y: 19.0,
-    viewX: 10.2,
+    viewX: 7.2,
     viewY: 20.3,
-    year: '2029',
-    category: 'Exposition Éphémère · Planche Technique',
-    materials: 'Argile poreuse imprimée 3D, sable humide, zéro réfrigérant',
-    title: 'Réfrigérateur Évaporatif en Argile 3D',
-    subtitle: 'Conserver vaccins et récoltes sans électricité grâce à la géométrie poreuse',
+    year: '2027',
+    category: 'Exposition Éphémère · Neuro-Ingénierie (Mur)',
+    materials: 'Implant cortical miniature, stimulateur épidural sans fil, schéma clinique',
+    title: 'Pont Digital Cerveau–Rachis Sans Fil',
+    subtitle: 'Reconnecter par la pensée le cortex moteur à la moelle épinière lésée',
     story:
-      "Réinterprétation géométrique du frigo du désert (zeer pot) optimisée par simulation thermique libre : ses parois alvéolées augmentent la surface d'évaporation de 60 %, maintenant une chambre fraîche jusqu'à 14°C en dessous de la température extérieure.",
-    origin: 'Ateliers céramique & écoles d’ingénieurs de Rabat et Toulouse',
+      "Directement issu des percées cliniques suisses (EPFL / CHUV) et déployé dans les centres de rééducation dès 2027, ce pont numérique sans fil capte l'intention naturelle de marcher au niveau du cortex et la transmet instantanément à un stimulateur placé sur le rachis lombaire, contournant la lésion médullaire.",
+    origin: 'Neurochirurgiens, chercheurs en neuroprothèses (EPFL, CEA-Clinatec)',
     impact:
-      'Réduit de moitié les pertes alimentaires post-récolte dans les régions sans chaîne du froid électrique.',
-    quote: '« L’argile et l’évaporation travaillent depuis 4 000 ans ; nous leur avons juste offert un meilleur design. »',
+      'Permet à des personnes paraplégiques de retrouver une marche fluide, la montée de pentes et une récupération nerveuse partielle durable.',
+    quote: '« Penser un pas, et voir la jambe répondre naturellement : la médecine a appris à jeter un pont au-dessus de la lésion. »',
     guideNote:
-      "Bienvenue au Pavillon des Expositions Éphémères ! Ce cycle met à l'honneur des objets sobres : regardez la coupe géométrique de ce refroidisseur en terre cuite.",
+      "Bienvenue dans notre Grande Nef Éphémère dédiée aux avancées pour le handicap ! Commençons par ce pont cerveau-rachis de 2027 : un véritable tournant pour les lésions de la moelle épinière.",
     accent: '#c084fc',
-    artifactKind: 'fridge',
+    artifactKind: 'spine',
     initiallyRestored: false,
-    difficulty: 1,
-    obstacles: ['CHALEUR', 'PERTES', 'GAZ FROID', 'PANNE'],
-    materialWords: ['ARGILE 3D', 'POREUX', 'SABLE', 'ALVÉOLES', 'TERRE', 'EAU'],
-    propertyWords: ['2029', '-14 DEGRÉS', '0 WATT', 'ZEER POT', 'VACCINS', 'RÉCOLTES', 'RABAT', 'TOULOUSE', '+60% EVAP', 'LOW-TECH'],
-    eurekaWord: 'ÉVAPORATION',
+    difficulty: 2,
+    obstacles: ['LÉSION RACHIS', 'PARALYSIE', 'RUPTURE NERF', 'IMMOBILITÉ'],
+    materialWords: ['CORTEX', 'MOELLE', 'ÉPIDURAL', 'SANS FIL', 'ÉLECTRODES', 'DÉCODEUR'],
+    propertyWords: ['2027', 'EPFL', 'CHUV', 'MARCHE', 'CLINATEC', 'PONT DIGITAL', 'TEMPS RÉEL', 'RÉÉDUCATION', 'AUTONOMIE', 'ESPOIR'],
+    eurekaWord: 'PONT RACHIS',
   },
   {
-    id: 'eph-clavier-braille',
-    inventoryNo: 'TEMP-A02-2032',
+    id: 'handi-neuromain',
+    inventoryNo: 'HANDI-A02-2029',
     wing: 'ephemere',
     exhibitionType: 'ephemere',
-    ephemeralSeason: 'lowtech',
+    ephemeralSeason: 'moteur',
     display: 'pedestal',
-    x: 12.8,
-    y: 22.0,
-    viewX: 12.8,
-    viewY: 23.2,
+    x: 8.2,
+    y: 22.8,
+    viewX: 8.2,
+    viewY: 24.1,
+    year: '2029',
+    category: 'Exposition Éphémère · Vitrine Prothèse',
+    materials: 'Main bionique fibre carbone, peau synthétique à capteurs thermiques et tactiles',
+    title: 'Prothèse Bionique à Retour Tactile « NeuroMain »',
+    subtitle: 'Ressentir la texture, la pression et la chaleur d’un objet saisi',
+    story:
+      "Jusqu'aux années 2020, porter une prothèse obligeait à contrôler chaque geste du regard faute de sensation. La NeuroMain de 2029 intègre des capteurs de pression et de température dans la pulpe des doigts, renvoyant un signal nerveux doux au moignon pour distinguer un fruit mûr d'une tasse chaude.",
+    origin: 'Consortium européen de bionique médicale & patients testeurs',
+    impact:
+      'Divise par trois la fatigue cognitive des personnes amputées et réduit drastiquement les douleurs du membre fantôme.',
+    quote: '« Le jour où j’ai senti la chaleur de la main de ma fille à travers ma prothèse, tout a changé. »',
+    guideNote:
+      "Regardez sous cette vitrine les micro-capteurs au bout des doigts : le retour sensoriel transforme un outil mécanique en un vrai prolongement du corps.",
+    accent: '#63c5ea',
+    artifactKind: 'bionicHand',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['PERTE TOUCHER', 'MEMBRE FANTÔME', 'LOURDEUR', 'FATIGUE'],
+    materialWords: ['CAPTEURS', 'CARBONE', 'NERFS', 'THERMIQUE', 'PRESSION', 'BIONIQUE'],
+    propertyWords: ['2029', 'TACTILE', 'PRÉCISION', 'DOIGTS', 'SENSATION', 'TEXTURES', 'CONFORT', 'FLUIDE', 'BIONIQUE', 'AUTONOMIE'],
+    eurekaWord: 'TOUCHER BIONIQUE',
+  },
+  {
+    id: 'handi-exosquelette',
+    inventoryNo: 'HANDI-A03-2031',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'pedestal',
+    x: 11.4,
+    y: 22.8,
+    viewX: 11.4,
+    viewY: 24.1,
+    year: '2031',
+    category: 'Exposition Éphémère · Vitrine Mobilité',
+    materials: 'Textile technique respirant, câbles tendineux motorisés, batterie 1,4 kg',
+    title: 'Exosquelette Souple en Textiles Motorisés',
+    subtitle: 'Trois kilos sous un vêtement ordinaire pour assister marche et escaliers',
+    story:
+      "Finies les armatures rigides de 25 kg réservées aux hôpitaux : l'exosquelette souple de 2031 s'enfile comme un pantalon de sport. Des tendons synthétiques motorisés accompagnent la flexion des hanches et des genoux pour les personnes atteintes de myopathies, sclérose en plaques ou paraplégie incomplète.",
+    origin: 'Laboratoires de robotique douce (Harvard Wyss, INSERM, Wandercraft)',
+    impact:
+      'Permet un usage quotidien à domicile et au travail, préservant la densité osseuse et la santé cardiovasculaire.',
+    quote: '« L’exosquelette réussi est celui qu’on oublie qu’on porte en montant chez ses amis. »',
+    guideNote:
+      "Sous cette cloche : tout le mécanisme pèse moins de 3 kg. La robotique douce a rendu l'assistance motrice discrète et portée au quotidien.",
+    accent: '#4da870',
+    artifactKind: 'exo',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['ARMURE 25KG', 'ESCALIERS', 'MYOPATHIE', 'CHUTES'],
+    materialWords: ['TEXTILE', 'TENDONS', 'CÂBLES', 'CAPTEURS IMU', 'BATTERIE 1KG', 'SOUPLE'],
+    propertyWords: ['2031', '3 KILOS', 'DOMICILE', 'MARCHE', 'INSERM', 'DISCRET', 'SANTÉ OS', 'ROBOTIQUE', 'QUOTIDIEN', 'LIBERTÉ'],
+    eurekaWord: 'TEXTILE MOTEUR',
+  },
+  {
+    id: 'handi-protheses-3d',
+    inventoryNo: 'HANDI-A04-2032',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'wall-ne',
+    x: 10.2,
+    y: 19.0,
+    viewX: 10.4,
+    viewY: 20.3,
     year: '2032',
-    category: 'Exposition Éphémère · Vitrine Centrale',
+    category: 'Exposition Éphémère · Planche Open-Hardware (Mur)',
+    materials: 'Fichiers paramétriques certifiés, polymère biosourcé & silicone médical',
+    title: 'Prothèses Pédiatriques Open-Source Évolutives',
+    subtitle: 'Imprimées localement en 4 heures et ajustées à la croissance de l’enfant',
+    story:
+      "Un enfant grandit vite : changer une prothèse classique tous les six mois coûtait une fortune. Grâce à la certification médicale ouverte de 2032 (prolongeant e-NABLE et My Human Kit), un scanner de smartphone génère les plans sur-mesure imprimables en 4 heures dans n'importe quel hôpital local pour moins de 80 €.",
+    origin: 'Réseau international de makers, ergothérapeutes & hôpitaux publics',
+    impact:
+      'Divise par vingt le coût d’appareillage pédiatrique dans plus de 110 pays.',
+    quote: '« Un fichier libre bien conçu peut redonner un geste à un enfant à l’autre bout de la planète. »',
+    guideNote:
+      "Voici une victoire 100 % open-source : des plans médicaux paramétriques libres qui suivent la croissance des enfants sans barrière financière.",
+    accent: '#38bdf8',
+    artifactKind: 'prosthetic',
+    initiallyRestored: false,
+    difficulty: 1,
+    obstacles: ['COÛT X20', 'CROISSANCE', 'ATTENTE', 'BREVETS'],
+    materialWords: ['SCAN 3D', 'POLYMÈRE', 'SILICONE', 'OPEN-HW', 'PARAMÉTRIQUE', 'BIOSOURCÉ'],
+    propertyWords: ['2032', '80 EUROS', '4 HEURES', 'ENFANTS', '110 PAYS', 'E-NABLE', 'HÔPITAUX', 'SUR-MESURE', 'RÉPARABLE', 'LIBRE'],
+    eurekaWord: 'OPEN-MED',
+  },
+  {
+    id: 'handi-fauteuil-gyro',
+    inventoryNo: 'HANDI-A05-2034',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'pedestal',
+    x: 14.6,
+    y: 22.8,
+    viewX: 14.6,
+    viewY: 24.1,
+    year: '2034',
+    category: 'Exposition Éphémère · Vitrine Mobilité Urbaine',
+    materials: 'Châssis aluminium recyclé, stabilisation gyroscopique, chenilles rétractables',
+    title: 'Fauteuil Gyroscopique Franchisseur d’Escaliers',
+    subtitle: 'Franchir marches et trottoirs et converser à hauteur des yeux',
+    story:
+      "Conçu en co-création avec des usagers dès 2034, ce fauteuil compact bascule automatiquement sur deux roues gyroscopiques pour se mettre à hauteur de regard et déploie de discrètes chenilles caoutchouc pour gravir en sécurité escaliers, pavés et transports anciens sans aide extérieure.",
+    origin: 'Ingénieurs mobilité inclusive (Zurich, Nantes) & associations d’usagers',
+    impact:
+      'Brise l’isolement dans les centres historiques non aménagés tout en complétant la mise en accessibilité des villes.',
+    quote: '« Pouvoir regarder quelqu’un droit dans les yeux en montant trois marches change toute une journée. »',
+    guideNote:
+      "Notez la compacité de ce châssis : il passe toutes les portes étroites et monte les marches sans jamais pencher le passager.",
+    accent: '#f59e0b',
+    artifactKind: 'wheelchair',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['MARCHES', 'TROTTOIRS', 'PAVÉS', 'ISOLEMENT'],
+    materialWords: ['GYROSCOPE', 'CHENILLES', 'ALUMINIUM', 'STABILISATEUR', 'BATTERIE', 'CAPTEURS'],
+    propertyWords: ['2034', 'ESCALIERS', 'HAUTEUR YEUX', 'COMPACT', 'AUTONOME', 'SILENCIEUX', 'USAGERS', 'SÉCURITÉ', 'VILLE', 'ACCÈS'],
+    eurekaWord: 'GYRO-STABLE',
+  },
+  {
+    id: 'handi-hydrogel-rachis',
+    inventoryNo: 'HANDI-A06-2037',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'pedestal',
+    x: 17.8,
+    y: 22.8,
+    viewX: 17.8,
+    viewY: 24.1,
+    year: '2037',
+    category: 'Exposition Éphémère · Vitrine Biomédecine',
+    materials: 'Flacon d’hydrogel peptidique bio-guidé, modèle cellulaire de rachis',
+    title: 'Hydrogel Bio-Guidé de Régénération du Rachis',
+    subtitle: 'Un échafaudage injectable qui aide les axones à franchir une lésion médullaire',
+    story:
+      "Après un traumatisme de la moelle épinière, une cicatrice gliale empêche les nerfs de repousser. L'hydrogel peptidique validé en clinique en 2037 crée un réseau microscopique de nanotubes biodégradables qui guide la repousse des axones et rétablit la vascularisation en synergie avec la stimulation électrique.",
+    origin: 'Équipes médecine régénérative (Northwestern, EPFL, Hôpitaux de Paris)',
+    impact:
+      'Change le pronostic des traumatismes aigus du rachis en permettant une récupération motrice et sensitive inédite.',
+    quote: '« On n’oblige pas le nerf à guérir ; on lui déroule enfin la passerelle dont il avait besoin. »',
+    guideNote:
+      "Voici l'une des plus grandes victoires biomédicales des années 2030 : associer chimie des peptides et rééducation pour réparer le rachis.",
+    accent: '#a855f7',
+    artifactKind: 'hydrogel',
+    initiallyRestored: false,
+    difficulty: 3,
+    obstacles: ['CICATRICE', 'TRAUMATISME', 'AXONES COUPÉS', 'INFLAMMATION'],
+    materialWords: ['HYDROGEL', 'PEPTIDES', 'NANOTUBES', 'AXONES', 'MOELLE', 'BIODÉGRADABLE'],
+    propertyWords: ['2037', 'RACHIS', 'REPOUSSE', 'CLINIQUE', 'INJECTABLE', 'PASSERELLE', 'SENSIBILITÉ', 'SYNERGIE', 'NERFS', 'SOIN'],
+    eurekaWord: 'RÉGÉNÉRATION',
+  },
+  {
+    id: 'handi-cochleaire-opto',
+    inventoryNo: 'HANDI-A07-2038',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'wall-ne',
+    x: 15.2,
+    y: 19.0,
+    viewX: 15.4,
+    viewY: 20.3,
+    year: '2038',
+    category: 'Exposition Éphémère · Audition (Mur)',
+    materials: 'Fibre optique souple à 64 micro-LED, schéma de la cochlée',
+    title: 'Implant Cochléaire Optogénétique Haute Définition',
+    subtitle: 'Remplacer le courant par la lumière pour retrouver la finesse de la musique',
+    story:
+      "Les implants cochléaires électriques classiques diffusaient le courant largement, rendant les lieux bruyants et la musique difficiles. En 2038, l'implant optique à 64 micro-LED focalisées stimule précisément les fibres auditives par la lumière, multipliant par cinq la richesse des fréquences perçues.",
+    origin: 'Institut d’audition de Göttingen, Institut de l’Audition (Paris)',
+    impact:
+      'Offre aux personnes atteintes de surdité profonde une compréhension claire au restaurant et le plaisir des nuances musicales.',
+    quote: '« La lumière est plus fine que l’électricité : elle redonne chaque note à l’oreille interne. »',
+    guideNote:
+      "Regardez la différence de résolution sur cette planche : 64 canaux lumineux nets contre une douzaine de bandes électriques floues auparavant.",
+    accent: '#3caea3',
+    artifactKind: 'cochlear',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['BRUIT FOND', 'SON MÉTALLIQUE', 'SURDITÉ', 'DISTORSION'],
+    materialWords: ['64 MICRO-LED', 'FIBRE OPTIQUE', 'COCHLÉE', 'LUMIÈRE', 'OPTOGÉNÉTIQUE', 'CAPTEUR'],
+    propertyWords: ['2038', 'MUSIQUE', 'GÖTTINGEN', 'PARIS', 'X5 FINESSE', 'VOIX CLAIRE', 'NUANCES', 'AUDITION', 'PRÉCIS', 'CONFORT'],
+    eurekaWord: 'OPTO-AUDITION',
+  },
+  {
+    id: 'handi-implant-retine',
+    inventoryNo: 'HANDI-A08-2042',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'moteur',
+    display: 'wall-nw',
+    x: 5.0,
+    y: 22.8,
+    viewX: 6.3,
+    viewY: 22.8,
+    year: '2042',
+    category: 'Exposition Éphémère · Ophtalmologie (Mur)',
+    materials: 'Micro-puce rétinienne photovoltaïque 2×2 mm, lunettes projection infrarouge',
+    title: 'Implant Rétinien Photovoltaïque Haute Résolution',
+    subtitle: 'Redonner la lecture de textes et de visages sans câble ni batterie interne',
+    story:
+      "Prolongeant les essais PRIMA des années 2020, la micro-puce sous-rétinienne de 2042 contient des milliers de pixels photovoltaïques autonomes activés par une paire de lunettes infrarouges. Sans aucun fil traversant l'œil, elle restaure une vision centrale fonctionnelle dans la DMLA avancée et les rétinites pigmentaires.",
+    origin: 'Institut de la Vision (Paris), Stanford & centres ophtalmologiques européens',
+    impact:
+      'Permet à des centaines de milliers de patients de relire des livres, reconnaître les visages et se repérer avec autonomie.',
+    quote: '« Deux millimètres de silicium nourris par la lumière pour rouvrir une fenêtre sur le monde. »',
+    guideNote:
+      "Sur le mur ouest, la huitième pièce de ce volet : une puce autonome de 2 mm qui fonctionne sans aucune batterie implantée dans l'œil.",
+    accent: '#e8b04b',
+    artifactKind: 'retina',
+    initiallyRestored: false,
+    difficulty: 3,
+    obstacles: ['CÉCITÉ', 'DMLA', 'RÉTINITE', 'CÂBLES LOURDS'],
+    materialWords: ['PUCE 2MM', 'PHOTOVOLT', 'INFRAROUGE', 'RÉTINE', 'LUNETTES', 'PIXELS'],
+    propertyWords: ['2042', 'LECTURE', 'VISAGES', 'SANS FIL', '0 BATTERIE', 'PARIS', 'STANFORD', 'AUTONOMIE', 'VISION', 'CLARTÉ'],
+    eurekaWord: 'VISION OPTIQUE',
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // GRANDE NEF ÉPHÉMÈRE — VOLET 2 : PAROLE, VISION, BRAILLE & AUTONOMIE COGNITIVE
+  // (6 pièces complémentaires accessibles via "Changer d'expo")
+  // ═══════════════════════════════════════════════════════════════════════════
+  {
+    id: 'handi-bci-parole',
+    inventoryNo: 'HANDI-B01-2030',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'sensoriel',
+    display: 'wall-ne',
+    x: 7.5,
+    y: 19.0,
+    viewX: 7.7,
+    viewY: 20.3,
+    year: '2030',
+    category: 'Exposition Éphémère · Communication (Mur)',
+    materials: 'Bandeau capteurs EEG/EMG non invasifs, synthétiseur vocal hors-ligne',
+    title: 'Décodeur Vocal Non-Invasif pour SLA & Aphasie',
+    subtitle: 'Restituer sa propre voix en temps réel sans chirurgie lourde',
+    story:
+      "Pour les personnes atteintes de SLA (maladie de Charcot) ou d'aphasie sévère, ce bandeau léger combine micro-signaux neuromusculaires et décodage cortical local. Calibré sur d'anciens enregistrements familiaux, il restitue le timbre et l'intonation propres à la personne avec moins de 80 millisecondes de latence.",
+    origin: 'Équipes neuro-linguistique, hôpitaux universitaires & associations SLA',
+    impact:
+      'Redonne une conversation fluide et intime à domicile sans nécessiter d’opération intracrânienne.',
+    quote: '« Entendre à nouveau sa propre voix, avec son humour et ses intonations, c’est retrouver toute sa place. »',
+    guideNote:
+      "Dans ce second volet consacré à la communication et aux sens, ce bandeau non invasif redonne la parole en temps réel aux patients atteints de SLA.",
+    accent: '#c084fc',
+    artifactKind: 'speechBci',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['APHASIE', 'SLA', 'SILENCE FORCÉ', 'CHIRURGIE'],
+    materialWords: ['BANDEAU', 'EEG / EMG', 'NON INVASIF', 'SYNTHÈSE', 'HORS-LIGNE', 'CAPTEURS'],
+    propertyWords: ['2030', '80 MS', 'TIMBRE RÉEL', 'PAROLE', 'DOMICILE', 'FLUIDE', 'INTONATION', 'LIEN', 'AUTONOMIE', 'VOIX'],
+    eurekaWord: 'VOIX LIBRE',
+  },
+  {
+    id: 'handi-braille-poche',
+    inventoryNo: 'HANDI-B02-2031',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'sensoriel',
+    display: 'pedestal',
+    x: 9.0,
+    y: 22.8,
+    viewX: 9.0,
+    viewY: 24.1,
+    year: '2031',
+    category: 'Exposition Éphémère · Vitrine Braille',
     materials: 'Micro-actionneurs magnétiques open-source, boîtier PLA recyclé',
     title: 'Afficheur Braille de Poche Open-Hardware',
     subtitle: 'Diviser par dix le prix des plages braille grâce aux micro-aimants',
     story:
-      "Longtemps facturées plusieurs milliers d'euros à cause de leurs composants piézoélectriques propriétaires, les plages braille ont été démocratisées en 2032 par un design open-hardware à micro-bascule magnétique consommant de l'énergie uniquement au changement de ligne.",
+      "Longtemps facturées plusieurs milliers d'euros à cause de leurs composants piézoélectriques propriétaires, les plages braille ont été démocratisées en 2031 par un design open-hardware à micro-bascule magnétique qui ne consomme de l'énergie qu'au changement de ligne.",
     origin: 'Communauté d’utilisateurs déficients visuels & fablabs européens',
     impact:
-      'Rend la lecture tactile numérique abordable pour les écoles et particuliers à travers le monde.',
+      'Rend la lecture tactile numérique abordable pour les écoles, bibliothèques et particuliers dans le monde entier.',
     quote: '« L’accessibilité ne devrait jamais être un produit de luxe. »',
     guideNote:
-      "Pièce maîtresse de cette exposition temporaire : un afficheur braille réparable coûtant le prix d'un clavier ordinaire.",
+      "Une plage braille complète, réparable et open-hardware au prix d'un clavier ordinaire : l'un des plus beaux succès de l'accessibilité ouverte.",
     accent: '#a855f7',
     artifactKind: 'braille',
     initiallyRestored: false,
-    difficulty: 2,
+    difficulty: 1,
     obstacles: ['PRIX X10', 'PROPRIÉTAIRE', 'PIÉZO CHER', 'LUXE'],
     materialWords: ['AIMANTS', 'PLA RECYCLÉ', 'BASCULE', 'OPEN-HW', 'TACTILE', 'PICOTS'],
-    propertyWords: ['2032', 'BRAILLE', 'DE POCHE', 'FABLABS', 'ÉCOLES', 'INCLUSIF', 'RÉPARABLE', '0 VEILLE', 'CLAVIER', 'LIBRE'],
+    propertyWords: ['2031', 'BRAILLE', 'DE POCHE', 'FABLABS', 'ÉCOLES', 'INCLUSIF', 'RÉPARABLE', '0 VEILLE', 'CLAVIER', 'LIBRE'],
     eurekaWord: 'MAGNÉTIQUE',
   },
   {
-    id: 'eph-lave-pedales',
-    inventoryNo: 'TEMP-A03-2034',
+    id: 'handi-lunettes-lsf',
+    inventoryNo: 'HANDI-B03-2033',
     wing: 'ephemere',
     exhibitionType: 'ephemere',
-    ephemeralSeason: 'lowtech',
-    display: 'wall-ne',
-    x: 15.2,
-    y: 19.0,
-    viewX: 15.2,
-    viewY: 20.3,
-    year: '2034',
-    category: 'Exposition Éphémère · Schéma d’Atelier',
-    materials: 'Pièces de vélo recyclées, filtre microfibres lavable en inox',
-    title: 'Lave-Linge Mécanique & Filtre Microplastiques',
-    subtitle: 'Cinq minutes de pédalage, 10 litres d’eau et 98 % de microfibres captées',
-    story:
-      "Conçu en pièces de vélo standard facilement réparables et doté d'une cartouche filtrante mécanique lavable, ce lave-linge autonome équipe les campings écologiques, refuges et logements hors-réseau tout en empêchant les microplastiques textiles d'atteindre les rivières.",
-    origin: 'Coopérative étudiante Low-Tech Lab & ateliers vélo associatifs',
-    impact:
-      'Son filtre mécanique libre a ensuite été repris de série sur les machines domestiques électriques dès 2036.',
-    quote: '« Un vieux pédalier bien pensé vaut parfois un moteur de 2 000 watts. »',
-    guideNote:
-      "Le plus beau dans ce prototype de 2034 ? Son filtre anti-microfibres en inox est devenu un standard industriel deux ans plus tard.",
-    accent: '#d8b4fe',
-    artifactKind: 'bike',
-    initiallyRestored: false,
-    difficulty: 2,
-    obstacles: ['MICROFIBRES', '2000 WATTS', 'RIVIÈRES', 'PLASTIQUE'],
-    materialWords: ['PÉDALIER', 'VÉLO', 'FILTRE INOX', 'TAMBOUR', 'MÉCANIQUE', 'CHAÎNE'],
-    propertyWords: ['2034', '5 MINUTES', '10 LITRES', '98% FILTRÉ', 'REFUGES', 'STANDARD', 'LOW-TECH', 'LAVABLE', 'AUTONOME', 'DURABLE'],
-    eurekaWord: 'FILTRE INOX',
-  },
-
-  // ── PAVILLON ÉPHÉMÈRE — SAISON B : HASARDS HEUREUX DE LABO (2027–2035) ─────
-  {
-    id: 'eph-encre-suie',
-    inventoryNo: 'TEMP-B01-2027',
-    wing: 'ephemere',
-    exhibitionType: 'ephemere',
-    ephemeralSeason: 'labo',
-    display: 'wall-ne',
-    x: 10.0,
-    y: 19.0,
-    viewX: 10.2,
-    viewY: 20.3,
-    year: '2027',
-    category: 'Exposition Éphémère · Estampe Murale',
-    materials: 'Pigment carbone issu de particules fines captées, papier chanvre',
-    title: 'Encre d’Imprimerie issue de Particules Captées',
-    subtitle: 'Transformer la pollution urbaine en encre noire pour livres et affiches',
-    story:
-      "Développée à partir de filtres d'échappement purifiés puis généralisée dans l'édition scolaire en 2027, cette encre fixe durablement le carbone noir capté dans l'air urbain dans des pigments stables, remplaçant les encres pétrochimiques classiques.",
-    origin: 'Artistes-chimistes de Bangalore & imprimeurs indépendants',
-    impact:
-      'Plusieurs millions de manuels et d’affiches culturelles sont imprimés chaque année avec du carbone recyclé de l’air.',
-    quote: '« Transformer un nuage de suie en une page de roman : la plus belle revanche de la chimie. »',
-    guideNote:
-      "Ce second cycle temporaire célèbre la sérendipité : cette estampe est littéralement imprimée avec des particules fines retirées de l'air urbain.",
-    accent: '#f472b6',
-    artifactKind: 'ink',
-    initiallyRestored: false,
-    difficulty: 1,
-    obstacles: ['PARTICULES', 'SUIE', 'PÉTROCHIMIE', 'SMOG'],
-    materialWords: ['CARBONE', 'PIGMENT', 'CHANVRE', 'FILTRES', 'ENCRE NOIR', 'LIANT'],
-    propertyWords: ['2027', 'MANUELS', 'LIVRES', 'AFFICHES', 'BANGALORE', 'CHIMIE', 'AIR PUR', 'RECYCLÉ', 'ESTAMPE', 'ÉDITION'],
-    eurekaWord: 'AIR-ENCRE',
-  },
-  {
-    id: 'eph-algue-flex',
-    inventoryNo: 'TEMP-B02-2030',
-    wing: 'ephemere',
-    exhibitionType: 'ephemere',
-    ephemeralSeason: 'labo',
+    ephemeralSeason: 'sensoriel',
     display: 'pedestal',
     x: 12.8,
-    y: 22.0,
+    y: 22.8,
     viewX: 12.8,
-    viewY: 23.2,
-    year: '2030',
-    category: 'Exposition Éphémère · Échantillon sous Vitrine',
-    materials: 'Biopolymère d’algues brunes, plastifiant glycérol végétal',
-    title: 'Film d’Emballage aux Algues Soluble en Mer',
-    subtitle: 'Un essai culinaire raté devenu substitut industriel au film plastique',
+    viewY: 24.1,
+    year: '2033',
+    category: 'Exposition Éphémère · Vitrine Surdité',
+    materials: 'Verres à guide d’onde léger, 4 microphones directionnels, puce locale',
+    title: 'Lunettes de Sous-Titrage & LSF en Temps Réel',
+    subtitle: 'Suivre une conversation de groupe avec indication de qui parle',
     story:
-      "Né d'un mélange d'alginate oublié sur une plaque tiède, ce film translucide résiste au sec pendant deux ans mais se dégrade intégralement dans le compost ou l'eau de mer en moins d'une semaine sans produire de microplastiques.",
-    origin: 'Jeune pousse océanique de Roscoff & chimistes des biopolymères',
+      "Équipées de quatre microphones directionnels et d'un affichage monochrome discret dans le verre, ces lunettes de 42 grammes transcrivent en local les paroles des interlocuteurs, indiquent par une flèche qui parle autour de la table et affichent au choix un interprète en Langue des Signes.",
+    origin: 'Collectifs sourds & malentendants, opticiens et ingénieurs audio',
     impact:
-      'Remplace dès 2033 une large part des films d’emballage à usage unique dans la restauration et la logistique.',
-    quote: '« Si un emballage finit par accident dans l’océan, il doit pouvoir redevenir nourriture pour les algues. »',
+      'Rend conférences, réunions d’équipe, cinémas et repas de famille immédiatement accessibles sans connexion cloud.',
+    quote: '« Ne plus avoir à demander de répéter trois fois dans un café bruyant, c’est une libération immense. »',
     guideNote:
-      "Observez la transparence de ce film sous la vitrine : un accident de laboratoire qui a éliminé des milliers de tonnes de plastique jetable.",
-    accent: '#34d399',
-    artifactKind: 'algae',
+      "Notez les quatre micros directionnels dans les branches : ils isolent la voix de la personne en face même dans un endroit bruyant.",
+    accent: '#63c5ea',
+    artifactKind: 'captions',
     initiallyRestored: false,
     difficulty: 2,
-    obstacles: ['FILM JETABLE', 'MICROPLAST', 'OCÉAN SALE', 'PÉTROLE'],
-    materialWords: ['ALGUES', 'ALGINATE', 'GLYCÉROL', 'BIOPOLYMÈRE', 'FILM FIN', 'VÉGÉTAL'],
-    propertyWords: ['2030', 'SOLUBLE', '7 JOURS', 'COMPOST', 'ROSCOFF', '2 ANS SEC', 'CUISINE', 'HASARD', 'OCÉAN', 'PROPRE'],
-    eurekaWord: 'ALGINATE',
+    obstacles: ['GROUPE BRUYANT', 'MASQUES', 'ISOLEMENT', 'LATENCE'],
+    materialWords: ['GUIDE ONDE', '4 MICROS', 'PUCE LOCALE', 'VERRES', '42 GRAMMES', 'LSF'],
+    propertyWords: ['2033', 'SOUS-TITRES', 'TEMPS RÉEL', 'DIRECTIONNEL', 'CONFÉRENCES', 'HORS-LIGNE', 'DISCRET', 'SOURDS', 'DIALOGUE', 'ACCÈS'],
+    eurekaWord: 'SOUS-TITRAGE',
   },
   {
-    id: 'eph-verre-recuit',
-    inventoryNo: 'TEMP-B03-2035',
+    id: 'handi-gant-lsf',
+    inventoryNo: 'HANDI-B04-2035',
     wing: 'ephemere',
     exhibitionType: 'ephemere',
-    ephemeralSeason: 'labo',
-    display: 'wall-ne',
-    x: 15.2,
-    y: 19.0,
-    viewX: 15.2,
-    viewY: 20.3,
+    ephemeralSeason: 'sensoriel',
+    display: 'pedestal',
+    x: 16.6,
+    y: 22.8,
+    viewX: 16.6,
+    viewY: 24.1,
     year: '2035',
-    category: 'Exposition Éphémère · Panneau Solaire Test',
-    materials: 'Verre micro-structuré ultra-fin, revêtement anti-grêle',
-    title: 'Verre Solaire Ultra-Fin d’un Cycle de Four Inattendu',
-    subtitle: 'Une coupure thermique révèle un verre deux fois plus léger et résistant à la grêle',
+    category: 'Exposition Éphémère · Vitrine Textile',
+    materials: 'Tricot coton-élasthanne lavable, fils conducteurs extensibles, vibreurs doux',
+    title: 'Gants Textiles Traducteurs Langue des Signes',
+    subtitle: 'Faciliter les échanges spontanés aux guichets, urgences et commerces',
     story:
-      "Lors d'une interruption électrique imprévue en 2035, un four de recuit de verriers lorrains a produit une contrainte interne inédite. Résultat : un verre photovoltaïque de 1,2 mm capable d'encaisser la grêle tout en divisant par deux le poids des panneaux solaires sur toitures légères.",
-    origin: 'Verriers de Lorraine & institut photovoltaïque européen',
+      "Co-développés avec des linguistes de la Langue des Signes, ces gants lavables lisent la posture des doigts et la dynamique des poignets (en complément de l'expression faciale) pour fluidifier les échanges urgents avec des interlocuteurs ne connaissant pas la LSF.",
+    origin: 'Associations LSF, laboratoires textiles intelligents & services publics',
     impact:
-      'Permet d’équiper en solaire des milliers de gymnases, hangars et immeubles anciens trop fragiles auparavant.',
-    quote: '« Parfois, le meilleur protocole expérimental est une panne de courant au bon moment. »',
+      'Complète le travail des interprètes humains dans les situations imprévues (urgences, transports, démarches).',
+    quote: '« Un pont immédiat quand aucun interprète n’est présent dans la pièce. »',
     guideNote:
-      "Dernière pépite de ce cycle temporaire : une panne de four qui a débloqué le solaire sur toutes les toitures légères d'Europe.",
-    accent: '#60a5fa',
-    artifactKind: 'glass',
+      "Un textile entièrement lavable en machine, pensé comme un outil d'appoint respectueux de la richesse grammaticale de la Langue des Signes.",
+    accent: '#4da870',
+    artifactKind: 'signGlove',
     initiallyRestored: false,
     difficulty: 2,
-    obstacles: ['GRÊLE', 'POIDS X2', 'TOIT FRAGILE', 'CASSE'],
-    materialWords: ['VERRE 1.2MM', 'RECUIT', 'FOUR', 'SILICE', 'SOLAIRE', 'SOLIDE'],
-    propertyWords: ['2035', '2X LÉGER', 'ANTI-GRÊLE', 'LORRAINE', 'GYMNASES', 'HANGARS', 'PANNE FOUR', 'HASARD', 'TOITURES', 'SOLAIRE'],
-    eurekaWord: 'RECUIT',
+    obstacles: ['GUICHET CLOS', 'URGENCES', 'INCOMPRIS', 'RIGIDITÉ'],
+    materialWords: ['FILS CONDUCT', 'COTON', 'LAVABLE', 'CAPTEURS FLEX', 'VIBREURS', 'TEXTILE'],
+    propertyWords: ['2035', 'LSF', 'VOIX', 'SPONTANÉ', 'URGENCES', 'LINGUISTES', 'SOUPLE', 'POIGNETS', 'PONT', 'ÉCHANGE'],
+    eurekaWord: 'TEXTILE LSF',
+  },
+  {
+    id: 'handi-ceinture-haptique',
+    inventoryNo: 'HANDI-B05-2036',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'sensoriel',
+    display: 'wall-ne',
+    x: 14.8,
+    y: 19.0,
+    viewX: 15.0,
+    viewY: 20.3,
+    year: '2036',
+    category: 'Exposition Éphémère · Mobilité Visuelle (Mur)',
+    materials: 'Capteurs ultrasons & temps-de-vol, ceinture à 12 micro-vibreurs doux',
+    title: 'Ceinture Haptique de Navigation sans Oreillettes',
+    subtitle: 'Détecter les obstacles en hauteur tout en gardant les oreilles 100 % libres',
+    story:
+      "La canne blanche détecte le sol, mais pas les branches basses ni les panneaux en surplomb. Cette ceinture discrète cartographie l'espace devant le marcheur et transmet des impulsions tactiles douces sur le ventre, laissant l'ouïe totalement disponible pour entendre la circulation.",
+    origin: 'Ergonomes, instructeurs en locomotion & personnes aveugles',
+    impact:
+      'Réduit les chocs à la tête et sécurise les déplacements dans les gares et quartiers inconnus.',
+    quote: '« Mes oreilles restent libres pour la ville, et ma ceinture me prévient doucement des branches basses. »',
+    guideNote:
+      "Un principe d'or en accessibilité : ne jamais surcharger l'ouïe d'une personne malvoyante. Tout passe ici par le toucher doux.",
+    accent: '#f59e0b',
+    artifactKind: 'sonarBelt',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['OBSTACLE HAUT', 'BRANCHES', 'OREILLES PRISES', 'CHOCS'],
+    materialWords: ['ULTRASONS', 'LIDAR MINI', '12 VIBREURS', 'CEINTURE', 'HAPTIQUE', 'CAPTEURS'],
+    propertyWords: ['2036', 'OUÏE LIBRE', 'LOCOMOTION', 'GARES', 'DISCRET', 'CANNE +', 'SÉCURITÉ', 'VILLE', 'DOUX', 'REPÈRES'],
+    eurekaWord: 'CARTE HAPTIQUE',
+  },
+  {
+    id: 'handi-lecteur-cognitif',
+    inventoryNo: 'HANDI-B06-2044',
+    wing: 'ephemere',
+    exhibitionType: 'ephemere',
+    ephemeralSeason: 'sensoriel',
+    display: 'wall-nw',
+    x: 5.0,
+    y: 22.8,
+    viewX: 6.3,
+    viewY: 22.8,
+    year: '2044',
+    category: 'Exposition Éphémère · Accessibilité Cognitive (Mur)',
+    materials: 'Standard navigateur libre FALC+, typographie adaptative & mode calme',
+    title: 'Standard Web Universel Anti-Surcharge Cognitive',
+    subtitle: 'Adapter en un clic tout document complexe pour dyslexie, TDAH et TSA',
+    story:
+      "Adopté par les administrations, écoles et navigateurs en 2044, ce standard ouvert permet de transformer instantanément n'importe quelle page touffue en version FALC (Facile à Lire et à Comprendre) : suppression du bruit visuel, typographie espacée, guidage de ligne et synthèse vocale synchronisée.",
+    origin: 'Associations personnes neuroatypiques, orthophonistes & W3C',
+    impact:
+      'Rend formulaires publics, cours et soins médicaux compréhensibles sans anxiété par des millions de citoyens.',
+    quote: '« Simplifier une interface pour les personnes neuroatypiques, c’est finalement la rendre meilleure pour tout le monde. »',
+    guideNote:
+      "Une belle conclusion pour ce volet : l'accessibilité cognitive a transformé le web entier en un espace plus calme et plus lisible.",
+    accent: '#e8b04b',
+    artifactKind: 'cognitive',
+    initiallyRestored: false,
+    difficulty: 2,
+    obstacles: ['SURCHARGE', 'JARGON', 'CLIGNOTANTS', 'ANXIÉTÉ'],
+    materialWords: ['FALC+', 'W3C LIBRE', 'TYPO ADAPT', 'AUDIO SYNC', 'MODE CALME', 'GUIDAGE'],
+    propertyWords: ['2044', 'DYSLEXIE', 'TDAH', 'TSA', 'ÉCOLES', 'SERVICES', 'CLARTÉ', 'UNIVERSEL', 'LISIBLE', 'POUR TOUS'],
+    eurekaWord: 'MODE CALME',
   },
 ];
 
 export const GUIDED_TOURS: GuidedTourDef[] = [
   {
+    id: 'ephemere',
+    name: 'Visite Expo Éphémère : Avancées Handicap',
+    duration: '8 étapes · Grande Nef Sud',
+    description:
+      'Parcours complet sur les avancées médicales et inclusives : pont cerveau-rachis, prothèses bioniques tactiles, exosquelettes et implants.',
+    exhibitIds: [
+      'handi-pont-rachis',
+      'handi-neuromain',
+      'handi-exosquelette',
+      'handi-protheses-3d',
+      'handi-fauteuil-gyro',
+      'handi-hydrogel-rachis',
+      'handi-cochleaire-opto',
+      'handi-implant-retine',
+    ],
+    requiredSeason: 'moteur',
+  },
+  {
     id: 'essentiel',
     name: 'Parcours Essentiel (2026–2046)',
     duration: '5 étapes · Tous publics',
-    description: 'Les grandes étapes réalistes de 2026 à 2046, de la réparabilité jusqu’à Babelia.',
+    description: 'Les grandes étapes réalistes de 2026 à 2046 à travers les 5 salles du musée.',
     exhibitIds: [
       'droit-reparer-2026',
       'aerogoutte',
       'micro-forets',
-      'batteries-sodium-lignine',
+      'handi-pont-rachis',
       'babelia-2046',
     ],
   },
@@ -929,18 +1219,10 @@ export const GUIDED_TOURS: GuidedTourDef[] = [
     description: 'Villes-éponges, voiliers-cargos, dessalement passif et rail léger.',
     exhibitIds: ['micro-forets', 'voiliers-cargos', 'dessalement-solaire', 'trains-frugaux'],
   },
-  {
-    id: 'ephemere',
-    name: 'Visite de l’Exposition Éphémère',
-    duration: '3 étapes · Pavillon Sud',
-    description: 'Découverte guidée des œuvres temporaires actuellement accrochées au Pavillon Sud.',
-    exhibitIds: ['eph-frigo-argile', 'eph-clavier-braille', 'eph-lave-pedales'],
-    requiredSeason: 'lowtech',
-  },
 ];
 
 export const PROPS: PropDef[] = [
-  // Hall reception & museum info signage
+  // Hall reception & signage
   { kind: 'desk', x: 15.2, y: 15.0 },
   { kind: 'signBoard', x: 10.2, y: 15.2, label: 'VISITES' },
   { kind: 'plant', x: 9.5, y: 9.6 },
@@ -969,17 +1251,17 @@ export const PROPS: PropDef[] = [
   { kind: 'ropePost', x: 15.4, y: 3.7 },
   { kind: 'ropePost', x: 13.6, y: 5.3 },
   { kind: 'ropePost', x: 15.4, y: 5.3 },
-  // Ephemeral pavilion decor & velvet ropes around central vitrine
-  { kind: 'plant', x: 9.5, y: 23.4 },
-  { kind: 'plant', x: 16.0, y: 23.4 },
-  { kind: 'signBoard', x: 9.8, y: 21.8, label: 'TEMP' },
-  { kind: 'ropePost', x: 11.9, y: 21.2 },
-  { kind: 'ropePost', x: 13.7, y: 21.2 },
-  { kind: 'ropePost', x: 11.9, y: 22.8 },
-  { kind: 'ropePost', x: 13.7, y: 22.8 },
+  // Grand Ephemeral Pavilion (Handicap) plants, benches, pillars & signage
+  { kind: 'plant', x: 5.6, y: 19.6 },
+  { kind: 'plant', x: 19.8, y: 19.6 },
+  { kind: 'plant', x: 5.6, y: 25.6 },
+  { kind: 'plant', x: 19.8, y: 25.6 },
+  { kind: 'signBoard', x: 11.0, y: 20.6, label: 'HANDI' },
+  { kind: 'signBoard', x: 14.6, y: 20.6, label: 'EXPO' },
+  { kind: 'bench', x: 9.8, y: 25.4 },
+  { kind: 'bench', x: 16.0, y: 25.4 },
 ];
 
-/** Returns all exhibits currently on display in the museum for the active ephemeral season */
 export function getActiveExhibits(season: EphemeralSeasonId): Exhibit[] {
   return ALL_EXHIBITS.filter(
     (e) => !e.ephemeralSeason || e.ephemeralSeason === season
@@ -1000,7 +1282,7 @@ export function getTileZone(tx: number, ty: number): WingId | 'corridor' | null 
   return null;
 }
 
-export function isWalkable(wx: number, wy: number, season: EphemeralSeasonId = 'lowtech'): boolean {
+export function isWalkable(wx: number, wy: number, season: EphemeralSeasonId = 'moteur'): boolean {
   const margin = 0.28;
   const pts: [number, number][] = [
     [wx - margin, wy - margin],
